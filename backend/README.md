@@ -1,1 +1,3 @@
-# Backend or Backend API and server code for BhandaarX
+# Backend
+
+Server-side API, business logic, and database configuration for BhandaarX.
