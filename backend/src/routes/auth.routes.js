@@ -1,14 +1,15 @@
-const router = require('express').Router();
+﻿const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
+const { nodeEnv } = require('../config/env');
 const validate = require('../middleware/validate');
 const { authenticate, requireRole } = require('../middleware/auth');
 const { loginSchema } = require('../validators/auth.validators');
 const { login, me } = require('../controllers/auth.controller');
 
-// Max 10 login attempts per IP every 15 minutes
+// Max 10 login attempts per IP every 15 minutes in production (100 in dev)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: nodeEnv === 'production' ? 10 : 100,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many login attempts. Please try again in 15 minutes.' },

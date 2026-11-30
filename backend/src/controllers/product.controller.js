@@ -1,0 +1,161 @@
+﻿const prisma = require('../config/db');
+const HttpError = require('../utils/httpError');
+const { listQuerySchema } = require('../validators/product.validators');
+
+// Explicit allow-list: costPrice is only included for Admin
+function toProductDto(p, role) {
+  const dto = {
+    id: p.id,
+    name: p.name,
+    sku: p.sku,
+    unit: p.unit,
+    sellingPrice: Number(p.sellingPrice),
+    stockQty: p.stockQty,
+    lowStockAlert: p.lowStockAlert,
+    isLowStock: p.stockQty <= p.lowStockAlert,
+    isActive: p.isActive,
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
+  };
+  if (role === 'ADMIN') dto.costPrice = Number(p.costPrice);
+  return dto;
+}
+
+// Every lookup includes shopId, so one shop can never read another shop's data
+async function findOwnProduct(req) {
+  const product = await prisma.product.findFirst({
+    where: { id: req.params.id, shopId: req.user.shopId, isActive: true },
+  });
+  if (!product) throw new HttpError(404, 'Product not found');
+  return product;
+}
+
+async function list(req, res, next) {
+  try {
+    const q = listQuerySchema.safeParse(req.query);
+    if (!q.success) throw new HttpError(400, 'Invalid query parameters');
+    const { search, lowStock, page, limit } = q.data;
+
+    const where = {
+      shopId: req.user.shopId,
+      isActive: true,
+      ...(search && {
+        OR: [
+          { name: { contains: search, mode: 'insensitive' } },
+          { sku: { contains: search, mode: 'insensitive' } },
+        ],
+      }),
+      ...(lowStock && { stockQty: { lte: prisma.product.fields.lowStockAlert } }),
+    };
+
+    const [items, total] = await prisma.$transaction([
+      prisma.product.findMany({
+        where,
+        orderBy: { name: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.product.count({ where }),
+    ]);
+
+    res.status(200).json({
+      items: items.map((p) => toProductDto(p, req.user.role)),
+      page,
+      limit,
+      total,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function getOne(req, res, next) {
+  try {
+    const product = await findOwnProduct(req);
+    res.status(200).json({ product: toProductDto(product, req.user.role) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function create(req, res, next) {
+  try {
+    const d = req.body;
+    const { shopId, id: userId } = req.user;
+
+    // Product and its opening-stock movement are saved together or not at all
+    const product = await prisma.$transaction(async (tx) => {
+      const created = await tx.product.create({
+        data: {
+          shopId,
+          name: d.name,
+          sku: d.sku || null,
+          unit: d.unit ?? 'pcs',
+          costPrice: d.costPrice ?? 0,
+          sellingPrice: d.sellingPrice ?? 0,
+          stockQty: d.openingStock ?? 0,
+          lowStockAlert: d.lowStockAlert ?? 5,
+        },
+      });
+
+      if (created.stockQty > 0) {
+        await tx.stockMovement.create({
+          data: {
+            shopId,
+            productId: created.id,
+            userId,
+            type: 'IN',
+            quantity: created.stockQty,
+            quantityBefore: 0,
+            quantityAfter: created.stockQty,
+            note: 'Opening stock',
+          },
+        });
+      }
+      return created;
+    });
+
+    res.status(201).json({ product: toProductDto(product, req.user.role) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function update(req, res, next) {
+  try {
+    await findOwnProduct(req);
+    const d = req.body;
+
+    const product = await prisma.product.update({
+      where: { id: req.params.id },
+      data: {
+        name: d.name,
+        sku: d.sku === undefined ? undefined : d.sku || null,
+        unit: d.unit,
+        costPrice: d.costPrice,
+        sellingPrice: d.sellingPrice,
+        lowStockAlert: d.lowStockAlert,
+      },
+    });
+
+    res.status(200).json({ product: toProductDto(product, req.user.role) });
+  } catch (err) {
+    next(err);
+  }
+}
+
+// Soft delete: old sales and stock history keep pointing at the product
+async function remove(req, res, next) {
+  try {
+    await findOwnProduct(req);
+    await prisma.product.update({
+      where: { id: req.params.id },
+      data: { isActive: false },
+    });
+    res.status(204).send();
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { list, getOne, create, update, remove };
