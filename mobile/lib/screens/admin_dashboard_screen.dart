@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import '../app_routes.dart';
+import '../services/auth_service.dart';
 
 /// Placeholder for the owner's dashboard.
 class AdminDashboardScreen extends StatelessWidget {
@@ -14,8 +15,11 @@ class AdminDashboardScreen extends StatelessWidget {
           IconButton(
             tooltip: 'Log out',
             icon: const Icon(Icons.logout),
-            onPressed: () =>
-                Navigator.pushReplacementNamed(context, AppRoutes.login),
+            onPressed: () async {
+              await AuthService().logout();
+              if (!context.mounted) return;
+              Navigator.pushReplacementNamed(context, AppRoutes.login);
+            },
           ),
         ],
       ),
