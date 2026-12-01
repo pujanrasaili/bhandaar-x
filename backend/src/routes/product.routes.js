@@ -9,7 +9,9 @@ router.use(authenticate); // every product route needs a valid login
 router.get('/', ctrl.list);
 router.get('/:id', ctrl.getOne);
 router.post('/', requireRole('ADMIN'), validate(createProductSchema), ctrl.create);
+router.get('/:id/movements', requireRole('ADMIN'), ctrl.movements);
 router.patch('/:id', requireRole('ADMIN'), validate(updateProductSchema), ctrl.update);
 router.delete('/:id', requireRole('ADMIN'), ctrl.remove);
 
 module.exports = router;
+
