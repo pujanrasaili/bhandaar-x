@@ -4,6 +4,7 @@ import '../app_routes.dart';
 import '../services/api_exception.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/error_banner.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -83,7 +84,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   const SizedBox(height: 32),
                   if (_errorMessage != null) ...[
-                    _ErrorBanner(message: _errorMessage!),
+                    ErrorBanner(message: _errorMessage!),
                     const SizedBox(height: 16),
                   ],
                   TextFormField(
@@ -146,31 +147,3 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
-  final String message;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      liveRegion: true, // screen readers announce the error
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: AppColors.error.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.error_outline, color: AppColors.error),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(message, style: const TextStyle(color: AppColors.error)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
