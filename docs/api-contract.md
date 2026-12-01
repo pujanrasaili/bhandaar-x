@@ -50,3 +50,48 @@ Header: `Authorization: Bearer <token>` (`ADMIN` only)
 Soft-deletes the product (`isActive = false`).
 - 204: No content
 - 403 / 404: `{ "error": "..." }`
+
+## Sales (`/api/sales`)
+
+All `/api/sales` endpoints require `Authorization: Bearer <token>`.
+
+### `POST /api/sales` (Admin & Staff)
+Records an atomic sale, deducts product stock conditionally, snapshots `unitCost` on `SaleItem`, and writes `OUT` `StockMovement` rows.
+
+**Request:**
+```json
+{
+  "clientRequestId": "550e8400-e29b-41d4-a716-446655440000",
+  "customer": "Ramesh Store",
+  "items": [
+    { "productId": "<uuid>", "quantity": 2 }
+  ]
+}
+```
+* `201 Created`: `{ "sale": { "id", "clientRequestId", "customer", "totalAmount", "soldBy", "createdAt", "items": [{ "productId", "name", "unit", "quantity", "unitPrice", "lineTotal" }] } }` (never includes `costPrice` or `unitCost`).
+* `200 OK` (Duplicate `clientRequestId`): `{ "sale": { ... }, "duplicate": true }` — original sale returned with no extra stock deduction.
+* `400 Bad Request`: Validation error, duplicate `productId` in `items`, product not found, or `"Not enough stock for <product>"` (entire transaction rolled back).
+
+### `GET /api/sales` (Admin & Staff)
+Lists paginated sales newest first (`?from=YYYY-MM-DD&to=YYYY-MM-DD&page=1&limit=50`). Admin sees all shop sales; Staff sees only their own sales.
+* `200 OK`: `{ "items": [ ... ], "page": 1, "limit": 50, "total": 12 }`
+
+### `GET /api/sales/:id` (Admin & Staff)
+Fetches a single sale by ID (Staff can only fetch their own sales).
+* `200 OK`: `{ "sale": { ... } }`
+* `404 Not Found`: `{ "error": "Sale not found" }`
+
+### `GET /api/sales/summary` (Admin Only)
+Returns today's Nepal-timezone (`UTC+05:45`) sales and profit summary (`?date=YYYY-MM-DD` optional, defaults to today in Nepal).
+* `200 OK`: `{ "date": "2026-12-01", "totalSales": 1500, "estimatedProfit": 350, "saleCount": 4, "itemsSold": 9, "lowStockCount": 2 }`
+* `403 Forbidden`: If called by `STAFF`.
+
+---
+
+## Stock Movements (`/api/products/:id/movements`)
+
+### `GET /api/products/:id/movements` (Admin Only)
+Lists paginated stock audit movements (`IN`, `OUT`, `ADJUSTMENT`) for one active product, newest first (`?page=1&limit=50`).
+* `200 OK`: `{ "items": [{ "id", "type", "quantity", "quantityBefore", "quantityAfter", "note", "saleId", "purchaseId", "by", "createdAt" }], "page": 1, "limit": 50, "total": 5 }`
+* `403 Forbidden`: If called by `STAFF`.
+* `404 Not Found`: `{ "error": "Product not found" }`
