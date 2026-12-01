@@ -160,6 +160,7 @@ model SaleItem {
   product   Product @relation(fields: [productId], references: [id], onDelete: Restrict)
   quantity  Int
   unitPrice Decimal @map("unit_price") @db.Decimal(10, 2)
+  unitCost  Decimal @default(0) @map("unit_cost") @db.Decimal(10, 2)
   lineTotal Decimal @map("line_total") @db.Decimal(10, 2)
 }
 
