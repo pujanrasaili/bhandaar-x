@@ -1,8 +1,18 @@
 ﻿import 'package:flutter/material.dart';
-import 'theme/app_theme.dart';
-import 'app_routes.dart';
 
-void main() => runApp(const BhandaarXApp());
+import 'app_routes.dart';
+import 'services/api_client.dart';
+import 'theme/app_theme.dart';
+
+final navigatorKey = GlobalKey<NavigatorState>();
+
+void main() {
+  // If the server rejects our token anywhere in the app, go back to login.
+  ApiClient.instance.onUnauthorized = () {
+    navigatorKey.currentState?.pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+  };
+  runApp(const BhandaarXApp());
+}
 
 class BhandaarXApp extends StatelessWidget {
   const BhandaarXApp({super.key});
@@ -13,7 +23,8 @@ class BhandaarXApp extends StatelessWidget {
       title: 'BhandaarX',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
-      initialRoute: AppRoutes.login,
+      navigatorKey: navigatorKey,
+      initialRoute: AppRoutes.splash,
       routes: AppRoutes.routes,
     );
   }
