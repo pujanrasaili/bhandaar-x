@@ -158,4 +158,48 @@ async function remove(req, res, next) {
   }
 }
 
-module.exports = { list, getOne, create, update, remove };
+
+// Admin only: full stock history of one product, newest first
+async function movements(req, res, next) {
+  try {
+    await findOwnProduct(req);
+    const q = listQuerySchema.safeParse(req.query);
+    if (!q.success) throw new HttpError(400, 'Invalid query parameters');
+    const { page, limit } = q.data;
+    const where = { shopId: req.user.shopId, productId: req.params.id };
+
+    const [rows, total] = await prisma.$transaction([
+      prisma.stockMovement.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+        include: { user: { select: { fullName: true } } },
+      }),
+      prisma.stockMovement.count({ where }),
+    ]);
+
+    res.status(200).json({
+      items: rows.map((m) => ({
+        id: m.id,
+        type: m.type,
+        quantity: m.quantity,
+        quantityBefore: m.quantityBefore,
+        quantityAfter: m.quantityAfter,
+        note: m.note,
+        saleId: m.saleId,
+        purchaseId: m.purchaseId,
+        by: m.user ? m.user.fullName : null,
+        createdAt: m.createdAt,
+      })),
+      page,
+      limit,
+      total,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { list, getOne, create, update, remove, movements };
+
