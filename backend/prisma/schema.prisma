@@ -32,6 +32,7 @@ model Shop {
   purchases        Purchase[]
   sales            Sale[]
   supplierPayments SupplierPayment[]
+  supplierPayments SupplierPayment[]
 }
 
 model User {
@@ -47,6 +48,7 @@ model User {
   updatedAt      DateTime        @updatedAt
   stockMovements StockMovement[]
   sales          Sale[]
+  supplierPayments SupplierPayment[]
   purchases      Purchase[]
 }
 
