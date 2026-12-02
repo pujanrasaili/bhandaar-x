@@ -1,4 +1,4 @@
-const { PrismaClient } = require('@prisma/client');
+﻿const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 
 const prisma = new PrismaClient();
@@ -14,9 +14,11 @@ async function main() {
       phone: '9800000000',
     },
   });
-
-  const adminHash = await bcrypt.hash('admin123', 10);
-  const staffHash = await bcrypt.hash('staff123', 10);
+  if (process.env.NODE_ENV === 'production' && !(process.env.SEED_ADMIN_PASSWORD && process.env.SEED_STAFF_PASSWORD)) {
+    throw new Error('Set SEED_ADMIN_PASSWORD and SEED_STAFF_PASSWORD before seeding in production');
+  }
+  const adminHash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || 'admin123', 10);
+  const staffHash = await bcrypt.hash(process.env.SEED_STAFF_PASSWORD || 'staff123', 10);
 
   await prisma.user.upsert({
     where: { username: 'admin' },
@@ -51,3 +53,4 @@ main()
     process.exit(1);
   })
   .finally(() => prisma.$disconnect());
+
