@@ -21,3 +21,28 @@ String nepalToday() {
   final n = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 45));
   return '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
 }
+
+/// Shows 180 instead of 180.0 in text fields
+String numText(num? v) {
+  if (v == null) return '';
+  return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+}
+
+/// Parses a valid rupee string (up to 2 decimals) into integer paisa, or null
+int? parsePaisa(String raw) {
+  final t = raw.trim();
+  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t)) return null;
+  final parts = t.split('.');
+  final rupees = int.tryParse(parts[0]);
+  if (rupees == null) return null;
+  final frac = parts.length > 1 ? parts[1].padRight(2, '0') : '00';
+  return rupees * 100 + int.parse(frac);
+}
+
+/// Parses a non-negative integer string, or returns null
+int? parseWhole(String raw) {
+  final t = raw.trim();
+  if (!RegExp(r'^\d+$').hasMatch(t)) return null;
+  return int.tryParse(t);
+}
+
