@@ -28,17 +28,13 @@ String numText(num? v) {
   return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 }
 
-/// Parses a valid numeric string (up to 2 decimals) or returns null
-double? parseAmount(String? raw) {
-  final t = raw?.trim() ?? '';
+/// Parses a valid rupee string (up to 2 decimals) into integer paisa, or null
+int? parsePaisa(String raw) {
+  final t = raw.trim();
   if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t)) return null;
-  return double.tryParse(t);
-}
-
-/// Formats number without Rs. prefix, e.g. 1,250 or 99.50
-String formatAmount(num value) {
-  final isWhole = value == value.roundToDouble();
-  final parts = value.toStringAsFixed(isWhole ? 0 : 2).split('.');
-  final grouped = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-  return parts.length > 1 ? '$grouped.${parts[1]}' : grouped;
+  final parts = t.split('.');
+  final rupees = int.tryParse(parts[0]);
+  if (rupees == null) return null;
+  final frac = parts.length > 1 ? parts[1].padEnd(2, '0') : '00';
+  return rupees * 100 + int.parse(frac);
 }
