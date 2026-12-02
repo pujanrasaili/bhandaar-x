@@ -1,4 +1,4 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 
 // Fail fast if the app is misconfigured
 for (const key of ['DATABASE_URL', 'JWT_SECRET']) {
@@ -15,4 +15,11 @@ module.exports = {
   nodeEnv: process.env.NODE_ENV || 'development',
   jwtSecret: process.env.JWT_SECRET,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
+  // true only when hosted behind a proxy (Render, Railway...), so rate limits see real IPs
+  trustProxy: process.env.TRUST_PROXY === 'true',
+  // Mobile apps ignore CORS. Only list origins here if a web client is ever added.
+  corsOrigins: (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
 };
