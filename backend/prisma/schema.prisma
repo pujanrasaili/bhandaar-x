@@ -32,7 +32,6 @@ model Shop {
   purchases        Purchase[]
   sales            Sale[]
   supplierPayments SupplierPayment[]
-  supplierPayments SupplierPayment[]
 }
 
 model User {
