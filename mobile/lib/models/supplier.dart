@@ -1,10 +1,18 @@
-﻿class Supplier {
+﻿/// Payment methods the API accepts, with the labels shown to the user
+const paymentMethods = {
+  'CASH': 'Cash',
+  'BANK_TRANSFER': 'Bank transfer',
+  'ESEWA': 'eSewa',
+  'KHALTI': 'Khalti',
+  'OTHER': 'Other',
+};
+
+class Supplier {
   final String id;
   final String name;
   final String? phone;
   final String? address;
-  final double balance;
-  final DateTime createdAt;
+  final double balance; // what the shop still owes this supplier (calculated by the server)
 
   const Supplier({
     required this.id,
@@ -12,7 +20,6 @@
     required this.phone,
     required this.address,
     required this.balance,
-    required this.createdAt,
   });
 
   factory Supplier.fromJson(Map<String, dynamic> json) => Supplier(
@@ -21,8 +28,9 @@
         phone: json['phone'] as String?,
         address: json['address'] as String?,
         balance: (json['balance'] as num).toDouble(),
-        createdAt: DateTime.parse(json['createdAt'] as String).toLocal(),
       );
+
+  int get balancePaisa => (balance * 100).round();
 }
 
 class LedgerEntry {
@@ -30,8 +38,8 @@ class LedgerEntry {
   final String id;
   final DateTime date;
   final double amount;
-  final double? paidNow;
-  final String? method;
+  final double? paidNow; // purchases only
+  final String? method; // payments only
   final String? note;
 
   const LedgerEntry({
@@ -39,12 +47,10 @@ class LedgerEntry {
     required this.id,
     required this.date,
     required this.amount,
-    this.paidNow,
-    this.method,
-    this.note,
+    required this.paidNow,
+    required this.method,
+    required this.note,
   });
-
-  bool get isPurchase => type == 'PURCHASE';
 
   factory LedgerEntry.fromJson(Map<String, dynamic> json) => LedgerEntry(
         type: json['type'] as String,
@@ -55,11 +61,12 @@ class LedgerEntry {
         method: json['method'] as String?,
         note: json['note'] as String?,
       );
+
+  bool get isPurchase => type == 'PURCHASE';
 }
 
 class SupplierDetail {
+  const SupplierDetail({required this.supplier, required this.ledger});
   final Supplier supplier;
   final List<LedgerEntry> ledger;
-
-  const SupplierDetail({required this.supplier, required this.ledger});
 }

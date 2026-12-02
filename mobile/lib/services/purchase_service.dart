@@ -1,58 +1,46 @@
 ﻿import 'api_client.dart';
 
-class PurchaseItemInput {
-  const PurchaseItemInput({
+class PurchaseLineInput {
+  const PurchaseLineInput({
     required this.productId,
     required this.quantity,
-    required this.unitCost,
+    required this.unitCostPaisa,
   });
-
   final String productId;
   final int quantity;
-  final double unitCost;
-
-  Map<String, dynamic> toJson() => {
-        'productId': productId,
-        'quantity': quantity,
-        'unitCost': unitCost,
-      };
+  final int unitCostPaisa;
 }
 
 class PurchaseResult {
-  const PurchaseResult({
-    required this.id,
-    required this.totalAmount,
-    required this.dueAmount,
-    required this.duplicate,
-  });
-
-  final String id;
-  final double totalAmount;
-  final double dueAmount;
-  final bool duplicate;
+  const PurchaseResult({required this.total, required this.due, required this.duplicate});
+  final double total;
+  final double due;
+  final bool duplicate; // true if the server had already recorded this purchase
 }
 
 class PurchaseService {
   final _api = ApiClient.instance;
 
   Future<PurchaseResult> create({
-    required String clientRequestId,
     required String supplierId,
-    required double paidAmount,
-    required List<PurchaseItemInput> items,
+    required String requestId,
+    required List<PurchaseLineInput> lines,
+    required int paidPaisa,
   }) async {
     final res = await _api.post('/purchases', {
-      'clientRequestId': clientRequestId,
+      'clientRequestId': requestId,
       'supplierId': supplierId,
-      'paidAmount': paidAmount,
-      'items': [for (final i in items) i.toJson()],
+      if (paidPaisa > 0) 'paidAmount': paidPaisa / 100,
+      'items': [
+        for (final l in lines)
+          {'productId': l.productId, 'quantity': l.quantity, 'unitCost': l.unitCostPaisa / 100},
+      ],
     }) as Map<String, dynamic>;
 
     final p = res['purchase'] as Map<String, dynamic>;
     return PurchaseResult(
-      id: p['id'] as String,
-      totalAmount: (p['totalAmount'] as num).toDouble(),
-      dueAmount: (p['dueAmount'] as num).toDouble(),
+      total: (p['totalAmount'] as num).toDouble(),
+      due: (p['dueAmount'] as num).toDouble(),
       duplicate: res['duplicate'] == true,
     );
   }
