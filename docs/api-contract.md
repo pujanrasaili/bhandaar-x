@@ -143,3 +143,25 @@ Lists paginated purchases newest first (`?supplierId=<uuid>&page=1&limit=50`).
 Fetches a single purchase by ID.
 * `200 OK`: `{ "purchase": { ... } }`
 * `404 Not Found`: `{ "error": "Purchase not found" }`
+
+## Staff Users (`/api/users`) — Admin Only
+
+All `/api/users` endpoints require `Authorization: Bearer <token>` with role `ADMIN` (`STAFF` receives `403`).
+
+### `GET /api/users`
+Lists all users in the shop ordered by role and creation date.
+* `200 OK`: `{ "items": [{ "id", "username", "fullName", "role", "isActive", "createdAt" }] }`
+
+### `POST /api/users`
+Creates a new `STAFF` account (`username` 3–30 lowercase alphanumeric/dot/dash/underscore, `fullName`, `password` 8–72 chars). Role is always locked to `STAFF`.
+* `201 Created`: `{ "user": { "id", "username", "fullName", "role": "STAFF", "isActive": true, "createdAt" } }`
+* `409 Conflict`: `{ "error": "That username is already taken" }`
+
+### `PATCH /api/users/:id`
+Updates `fullName` or `isActive`. Owner (`ADMIN`) accounts cannot be deactivated (`400`).
+* `200 OK`: `{ "user": { ... } }`
+* `400 Bad Request`: `{ "error": "Owner accounts cannot be deactivated" }`
+
+### `POST /api/users/:id/reset-password`
+Resets a user's password (`password` 8–72 chars).
+* `204 No Content`
