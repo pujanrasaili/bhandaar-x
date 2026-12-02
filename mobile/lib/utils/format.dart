@@ -21,3 +21,24 @@ String nepalToday() {
   final n = DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 45));
   return '${n.year}-${n.month.toString().padLeft(2, '0')}-${n.day.toString().padLeft(2, '0')}';
 }
+
+/// Shows 180 instead of 180.0 in text fields
+String numText(num? v) {
+  if (v == null) return '';
+  return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+}
+
+/// Parses a valid numeric string (up to 2 decimals) or returns null
+double? parseAmount(String? raw) {
+  final t = raw?.trim() ?? '';
+  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t)) return null;
+  return double.tryParse(t);
+}
+
+/// Formats number without Rs. prefix, e.g. 1,250 or 99.50
+String formatAmount(num value) {
+  final isWhole = value == value.roundToDouble();
+  final parts = value.toStringAsFixed(isWhole ? 0 : 2).split('.');
+  final grouped = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+  return parts.length > 1 ? '$grouped.${parts[1]}' : grouped;
+}
