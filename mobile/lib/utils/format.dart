@@ -35,7 +35,7 @@ int? parsePaisa(String raw) {
   final parts = t.split('.');
   final rupees = int.tryParse(parts[0]);
   if (rupees == null) return null;
-  final frac = parts.length > 1 ? parts[1].padEnd(2, '0') : '00';
+  final frac = parts.length > 1 ? parts[1].padRight(2, '0') : '00';
   return rupees * 100 + int.parse(frac);
 }
 
@@ -45,3 +45,4 @@ int? parseWhole(String raw) {
   if (!RegExp(r'^\d+$').hasMatch(t)) return null;
   return int.tryParse(t);
 }
+

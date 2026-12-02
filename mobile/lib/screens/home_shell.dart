@@ -6,6 +6,7 @@ import 'dashboard_screen.dart';
 import 'products_screen.dart';
 import 'sales_screen.dart';
 import 'sell_screen.dart';
+import 'suppliers_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.isAdmin});
@@ -37,6 +38,8 @@ class _HomeShellState extends State<HomeShell> {
       const SalesScreen(),
     ),
     const _TabItem('Products', Icons.inventory_2_outlined, Icons.inventory_2, ProductsScreen()),
+    if (widget.isAdmin)
+      const _TabItem('Suppliers', Icons.local_shipping_outlined, Icons.local_shipping, SuppliersScreen()),
   ];
 
   Future<void> _logout() async {
@@ -54,7 +57,6 @@ class _HomeShellState extends State<HomeShell> {
           IconButton(tooltip: 'Log out', icon: const Icon(Icons.logout), onPressed: _logout),
         ],
       ),
-      // IndexedStack keeps each tab's state when you switch tabs
       body: IndexedStack(index: _index, children: [for (final t in _tabs) t.page]),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,

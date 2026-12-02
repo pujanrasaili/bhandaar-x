@@ -33,8 +33,8 @@ class SaleService {
   /// Staff only receive their own sales. Admin receives the whole shop's.
   Future<List<Sale>> list({String? from, String? to}) async {
     final res = await _api.get('/sales', query: {
-      if (from != null) 'from': from,
-      if (to != null) 'to': to,
+      'from': ?from,
+      'to': ?to,
       'limit': '100',
     }) as Map<String, dynamic>;
 
@@ -43,3 +43,4 @@ class SaleService {
         .toList();
   }
 }
+

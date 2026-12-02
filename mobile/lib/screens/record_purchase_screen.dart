@@ -280,10 +280,10 @@ helperText: 'Leave 0 if you are buying on credit',
 validator: (v) {
 final paisa = parsePaisa(v ?? '');
 if (paisa == null) return 'Enter 0 or an amount';
-if (paisa > totalPaisa) return 'More than the total';
+if (paisa > _totalPaisa) return 'More than the total';
 return null;
 },
-onChanged: () => setState(() {}),
+onChanged: (_) => setState(() {}),
 ),
 const SizedBox(height: 8),
 Text('Still due to supplier: ${formatRs(duePaisa / 100)}',
@@ -313,3 +313,4 @@ child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
 );
 }
 }
+
