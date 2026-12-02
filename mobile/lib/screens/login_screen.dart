@@ -1,6 +1,8 @@
 ﻿import 'package:flutter/material.dart';
 
 import '../app_routes.dart';
+import '../config/api_config.dart';
+import '../services/api_client.dart';
 import '../services/api_exception.dart';
 import '../services/auth_service.dart';
 import '../theme/app_theme.dart';
@@ -28,6 +30,18 @@ class _LoginScreenState extends State<LoginScreen> {
     _usernameController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _editServer() async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _ServerDialog(),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Server set to ${ApiConfig.baseUrl}')),
+      );
+    }
   }
 
   Future<void> _submit() async {
@@ -69,14 +83,14 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
+                  GestureDetector(onLongPress: _editServer, child: Text(
                     'BhandaarX',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                           color: AppColors.navy,
                           fontWeight: FontWeight.bold,
                         ),
-                  ),
+                  )),
                   const SizedBox(height: 4),
                   const Text(
                     'Sign in to manage your shop',
@@ -146,4 +160,58 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
+
+
+class _ServerDialog extends StatefulWidget {
+  const _ServerDialog();
+
+  @override
+  State<_ServerDialog> createState() => _ServerDialogState();
+}
+
+class _ServerDialogState extends State<_ServerDialog> {
+  final _controller = TextEditingController(text: ApiConfig.baseUrl);
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final url = ApiConfig.normalise(_controller.text);
+    if (url == null) {
+      setState(() => _error = 'Enter a valid address');
+      return;
+    }
+    await ApiConfig.save(url);
+    await ApiClient.instance.clearToken();
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Server address'),
+      content: TextField(
+        controller: _controller,
+        keyboardType: TextInputType.url,
+        autocorrect: false,
+        decoration: InputDecoration(
+          labelText: 'Address',
+          helperText: 'Example: 192.168.43.10:5000',
+          errorText: _error,
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(onPressed: _save, child: const Text('Save')),
+      ],
+    );
+  }
+}
+
+
+
 
