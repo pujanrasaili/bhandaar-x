@@ -38,3 +38,10 @@ int? parsePaisa(String raw) {
   final frac = parts.length > 1 ? parts[1].padEnd(2, '0') : '00';
   return rupees * 100 + int.parse(frac);
 }
+
+/// Parses a non-negative integer string, or returns null
+int? parseWhole(String raw) {
+  final t = raw.trim();
+  if (!RegExp(r'^\d+$').hasMatch(t)) return null;
+  return int.tryParse(t);
+}
