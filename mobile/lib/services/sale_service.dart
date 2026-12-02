@@ -1,4 +1,5 @@
 ﻿import '../models/cart.dart';
+import '../models/sale.dart';
 import 'api_client.dart';
 
 class SaleResult {
@@ -27,5 +28,18 @@ class SaleService {
       total: (sale['totalAmount'] as num).toDouble(),
       duplicate: res['duplicate'] == true,
     );
+  }
+
+  /// Staff only receive their own sales. Admin receives the whole shop's.
+  Future<List<Sale>> list({String? from, String? to}) async {
+    final res = await _api.get('/sales', query: {
+      if (from != null) 'from': from,
+      if (to != null) 'to': to,
+      'limit': '100',
+    }) as Map<String, dynamic>;
+
+    return (res['items'] as List)
+        .map((e) => Sale.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }
