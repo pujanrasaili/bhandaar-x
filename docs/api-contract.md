@@ -95,3 +95,51 @@ Lists paginated stock audit movements (`IN`, `OUT`, `ADJUSTMENT`) for one active
 * `200 OK`: `{ "items": [{ "id", "type", "quantity", "quantityBefore", "quantityAfter", "note", "saleId", "purchaseId", "by", "createdAt" }], "page": 1, "limit": 50, "total": 5 }`
 * `403 Forbidden`: If called by `STAFF`.
 * `404 Not Found`: `{ "error": "Product not found" }`
+
+## Suppliers (`/api/suppliers`) — Admin Only
+
+All `/api/suppliers` endpoints require `Authorization: Bearer <token>` with role `ADMIN` (`STAFF` receives `403`).
+
+### `GET /api/suppliers`
+Lists shop suppliers (`?search=<name>` optional) with computed `balance` (`SUM(totalAmount) - SUM(paidAmount) - SUM(payments)`).
+* `200 OK`: `{ "items": [{ "id", "name", "phone", "address", "balance", "createdAt" }] }`
+
+### `POST /api/suppliers`
+Creates a supplier (`name` required, `phone` and `address` optional).
+* `201 Created`: `{ "supplier": { "id", "name", "phone", "address", "balance": 0, "createdAt" } }`
+
+### `GET /api/suppliers/:id`
+Returns supplier profile with computed `balance` and combined `ledger` (`PURCHASE` and `PAYMENT` entries, newest first).
+* `200 OK`: `{ "supplier": { ... }, "ledger": [{ "type", "id", "date", "amount", ... }] }`
+* `404 Not Found`: `{ "error": "Supplier not found" }`
+
+### `PATCH /api/suppliers/:id`
+Updates supplier `name`, `phone`, or `address`.
+* `200 OK`: `{ "supplier": { ... } }`
+
+### `POST /api/suppliers/:id/payments`
+Records an idempotent supplier payment (`clientRequestId`, `amount`, `method`: `CASH | BANK_TRANSFER | ESEWA | KHALTI | OTHER`, `note`). Locks the supplier row (`FOR UPDATE`) so concurrent payments cannot exceed `balance`.
+* `201 Created`: `{ "payment": { "id", "supplierId", "amount", "method", "note", "createdAt" } }`
+* `200 OK` (Duplicate `clientRequestId`): `{ "payment": { ... }, "duplicate": true }`
+* `400 Bad Request`: If `amount > balance`.
+
+---
+
+## Purchases (`/api/purchases`) — Admin Only
+
+All `/api/purchases` endpoints require `Authorization: Bearer <token>` with role `ADMIN` (`STAFF` receives `403`).
+
+### `POST /api/purchases`
+Records a stock-in purchase, increments product `stockQty`, updates `costPrice` to the latest `unitCost`, writes `IN` `StockMovement` rows, and is idempotent on `(shopId, clientRequestId)`.
+* `201 Created`: `{ "purchase": { "id", "clientRequestId", "supplierId", "supplierName", "totalAmount", "paidAmount", "dueAmount", "recordedBy", "createdAt", "items": [...] } }`
+* `200 OK` (Duplicate `clientRequestId`): `{ "purchase": { ... }, "duplicate": true }`
+* `400 Bad Request`: Validation error, unknown product, or `paidAmount > totalAmount`.
+
+### `GET /api/purchases`
+Lists paginated purchases newest first (`?supplierId=<uuid>&page=1&limit=50`).
+* `200 OK`: `{ "items": [ ... ], "page": 1, "limit": 50, "total": 5 }`
+
+### `GET /api/purchases/:id`
+Fetches a single purchase by ID.
+* `200 OK`: `{ "purchase": { ... } }`
+* `404 Not Found`: `{ "error": "Purchase not found" }`
