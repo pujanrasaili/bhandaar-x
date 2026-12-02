@@ -4,6 +4,7 @@ import '../app_routes.dart';
 import '../services/auth_service.dart';
 import '../widgets/placeholder_tab.dart';
 import 'products_screen.dart';
+import 'sell_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.isAdmin});
@@ -37,17 +38,8 @@ class _HomeShellState extends State<HomeShell> {
           message: "Today's sales, profit and low-stock items will appear here.",
         ),
       ),
+    const _TabItem('Sell', Icons.point_of_sale_outlined, Icons.point_of_sale, SellScreen()),
     const _TabItem('Products', Icons.inventory_2_outlined, Icons.inventory_2, ProductsScreen()),
-    const _TabItem(
-      'Sell',
-      Icons.point_of_sale_outlined,
-      Icons.point_of_sale,
-      PlaceholderTab(
-        icon: Icons.shopping_cart_outlined,
-        title: 'Sell',
-        message: 'The sales screen is the next feature.',
-      ),
-    ),
   ];
 
   Future<void> _logout() async {
