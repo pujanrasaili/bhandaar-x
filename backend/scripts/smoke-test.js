@@ -71,6 +71,37 @@ async function main() {
   const afterOversell = await stockOf();
   record('Rejected sale changes nothing', 2, afterOversell, afterOversell === 2);
 
+  // Suppliers, purchases and payments (Admin only)
+  const supplier = await call('POST', '/suppliers', { token: A, body: { name: `Smoke supplier ${stamp}` } });
+  expectStatus('Admin creates a supplier', supplier, 201);
+  const sid = supplier.data.supplier.id;
+
+  const purchase = {
+    clientRequestId: `smoke-buy-${stamp}`,
+    supplierId: sid,
+    paidAmount: 100,
+    items: [{ productId: id, quantity: 10, unitCost: 30 }],
+  };
+  expectStatus('Admin records a purchase on credit', await call('POST', '/purchases', { token: A, body: purchase }), 201);
+  const afterBuy = await stockOf();
+  record('Purchase adds to stock', 12, afterBuy, afterBuy === 12);
+
+  expectStatus('Same purchase sent again is recognised', await call('POST', '/purchases', { token: A, body: purchase }), 200);
+  const afterBuyRepeat = await stockOf();
+  record('Repeated purchase does not add stock again', 12, afterBuyRepeat, afterBuyRepeat === 12);
+
+  const balanceOf = async () => (await call('GET', `/suppliers/${sid}`, { token: A })).data.supplier.balance;
+  const due = await balanceOf();
+  record('Supplier balance = total minus paid', 200, due, due === 200);
+
+  const pay = (n, amount) =>
+    call('POST', `/suppliers/${sid}/payments`, { token: A, body: { clientRequestId: `smoke-pay-${n}-${stamp}`, amount } });
+  expectStatus('Admin pays part of the balance', await pay(1, 50), 201);
+  const afterPay = await balanceOf();
+  record('Payment lowers the balance', 150, afterPay, afterPay === 150);
+  expectStatus('Paying more than is owed is rejected', await pay(2, 1000), 400);
+  expectStatus('Staff cannot record a purchase', await call('POST', '/purchases', { token: S, body: purchase }), 403);
+
   expectStatus('Staff cannot read suppliers', await call('GET', '/suppliers', { token: S }), 403);
   expectStatus('Staff cannot read the daily summary', await call('GET', '/sales/summary', { token: S }), 403);
   expectStatus('Admin can read the daily summary', await call('GET', '/sales/summary', { token: A }), 200);

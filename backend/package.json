@@ -8,7 +8,8 @@
         "start": "node src/server.js",
         "demo": "node scripts/seed-demo.js",
         "smoke": "node scripts/smoke-test.js",
-        "migrate": "prisma migrate deploy"
+        "migrate": "prisma migrate deploy",
+        "fresh": "node scripts/reset-demo.js --yes && node scripts/seed-demo.js && node scripts/demo-dues.js"
     },
     "keywords": [],
     "author": "",
