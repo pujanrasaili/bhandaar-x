@@ -4,10 +4,12 @@ import 'package:flutter/material.dart';
 
 import '../models/product.dart';
 import '../services/api_exception.dart';
+import '../services/data_signals.dart';
 import '../services/product_service.dart';
 import '../services/session.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
+import '../widgets/message_view.dart';
+import '../widgets/status_badge.dart';
 import 'product_form_screen.dart';
 
 class ProductsScreen extends StatefulWidget {
@@ -28,14 +30,18 @@ class _ProductsScreenState extends State<ProductsScreen> {
   String? _error;
   int _requestId = 0; // lets us ignore slow, out-of-date responses
 
+  void _onDataChanged() => _load();
+
   @override
   void initState() {
     super.initState();
+    DataSignals.productsChanged.addListener(_onDataChanged);
     _load();
   }
 
   @override
   void dispose() {
+    DataSignals.productsChanged.removeListener(_onDataChanged);
     _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -142,7 +148,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       return const Center(child: CircularProgressIndicator());
     }
     if (_error != null) {
-      return _MessageView(
+      return MessageView(
         icon: Icons.cloud_off,
         message: _error!,
         actionLabel: 'Try again',
@@ -151,7 +157,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
     }
     if (_products.isEmpty) {
       final filtering = _searchController.text.isNotEmpty || _lowStockOnly;
-      return _MessageView(
+      return MessageView(
         icon: Icons.inventory_2_outlined,
         message: filtering ? 'No products match your search.' : 'No products yet.',
       );
@@ -225,68 +231,13 @@ class _ProductCard extends StatelessWidget {
                       style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 6),
                   if (p.stockQty == 0)
-                    const _StatusBadge(label: 'Out of stock')
+                    const StatusBadge(label: 'Out of stock')
                   else if (p.isLowStock)
-                    const _StatusBadge(label: 'Low stock'),
+                    const StatusBadge(label: 'Low stock'),
                 ],
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// Status is shown with an icon and words, not colour alone
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({required this.label});
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.warning_amber_rounded, size: 14, color: AppColors.error),
-          const SizedBox(width: 4),
-          Text(label, style: const TextStyle(color: AppColors.error, fontSize: 12)),
-        ],
-      ),
-    );
-  }
-}
-
-class _MessageView extends StatelessWidget {
-  const _MessageView({required this.icon, required this.message, this.actionLabel, this.onAction});
-  final IconData icon;
-  final String message;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 48, color: AppColors.navy.withValues(alpha: 0.5)),
-            const SizedBox(height: 12),
-            Text(message, textAlign: TextAlign.center),
-            if (actionLabel != null) ...[
-              const SizedBox(height: 16),
-              OutlinedButton(onPressed: onAction, child: Text(actionLabel!)),
-            ],
-          ],
         ),
       ),
     );
