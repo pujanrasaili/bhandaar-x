@@ -1,4 +1,4 @@
-generator client {
+﻿generator client {
   provider = "prisma-client-js"
 }
 
@@ -165,13 +165,19 @@ model SaleItem {
 }
 
 model SupplierPayment {
-  id         String   @id @default(uuid())
-  shopId     String   @map("shop_id")
-  shop       Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  supplierId String   @map("supplier_id")
-  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
-  amount     Decimal  @db.Decimal(10, 2)
-  method     String   @default("CASH")
-  note       String?
-  createdAt  DateTime @default(now())
+  id              String   @id @default(uuid())
+  shopId          String   @map("shop_id")
+  shop            Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  supplierId      String   @map("supplier_id")
+  supplier        Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  userId          String?  @map("user_id")
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  clientRequestId String   @map("client_request_id")
+  amount          Decimal  @db.Decimal(10, 2)
+  method          String   @default("CASH")
+  note            String?
+  createdAt       DateTime @default(now())
+
+  @@unique([shopId, clientRequestId])
 }
+
