@@ -18,7 +18,7 @@ record this and list it as a limitation.
 - Read the information note aloud and get verbal or written consent before starting.
 - Anonymous: record only a code (P1, P2...), role and shop type. No names, phone numbers or photos.
 - Use demo data only. Participants never enter their own business data.
-- Notes are kept on the team's laptops and deleted after assessment. Quotes in the report are anonymous.
+- Anonymised data (participant codes only) is stored in the private project repository and on the team's laptops. No names or contact details are recorded.
 
 ## Setup (before each participant)
 1. API running. Run `npm run fresh` to reset the demo shop.
@@ -31,7 +31,7 @@ Staff login (`staff`):
 | No | Task read to the participant | Success | Target time |
 |---|---|---|---|
 | T1 | Sign in to the app. | Reaches the Sell screen | 30 s |
-| T2 | A customer called Ramesh buys 2 Wai Wai Noodles and 1 Sugar. Record the sale. | Sale confirmed, total Rs. 80 | 90 s |
+| T2 | A customer called Ramesh buys 2 Wai Wai Noodles and 1 Sugar. Record the sale. | Sale confirmed, total Rs. 160 | 90 s |
 | T3 | Find which products are running low. | Finds Tea Leaves and Toothpaste | 60 s |
 | T4 | Check what you sold today. | Opens "My sales" | 45 s |
 
@@ -40,7 +40,7 @@ Admin login (`admin`):
 | No | Task | Success | Target time |
 |---|---|---|---|
 | T5 | Add a new product: Biscuit, cost 18, selling price 25, opening stock 40. | Product appears in the list | 120 s |
-| T6 | How much did you sell and earn today? | Reads Sales and Estimated profit on Home | 30 s |
+| T6 | How much did you sell and earn today? | States the Sales and Estimated profit figures as shown on Home (Rs. 160 and Rs. 25 if T2 was completed) | 30 s |
 | T7 | You paid Himal Traders Rs. 500 in cash. Record it. | Balance falls from Rs. 1,300 to Rs. 800 | 90 s |
 
 ## Moderator rules
@@ -85,3 +85,4 @@ moderator presence may influence behaviour. Results show usability problems, not
 
 ## References
 - Brooke, J. (1996) "SUS: a quick and dirty usability scale", in Jordan, P.W. et al. (eds) *Usability Evaluation in Industry*. London: Taylor & Francis, pp. 189–194.
+
