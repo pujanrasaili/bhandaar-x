@@ -48,7 +48,6 @@ model User {
   updatedAt      DateTime        @updatedAt
   stockMovements StockMovement[]
   sales          Sale[]
-  supplierPayments SupplierPayment[]
   purchases      Purchase[]
 }
 
