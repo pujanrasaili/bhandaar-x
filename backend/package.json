@@ -5,7 +5,10 @@
     "main": "src/server.js",
     "scripts": {
         "dev": "nodemon src/server.js",
-        "start": "node src/server.js"
+        "start": "node src/server.js",
+        "demo": "node scripts/seed-demo.js",
+        "smoke": "node scripts/smoke-test.js",
+        "migrate": "prisma migrate deploy"
     },
     "keywords": [],
     "author": "",
