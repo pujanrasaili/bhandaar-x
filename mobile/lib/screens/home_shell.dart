@@ -2,8 +2,9 @@
 
 import '../app_routes.dart';
 import '../services/auth_service.dart';
-import '../widgets/placeholder_tab.dart';
+import 'dashboard_screen.dart';
 import 'products_screen.dart';
+import 'sales_screen.dart';
 import 'sell_screen.dart';
 
 class HomeShell extends StatefulWidget {
@@ -25,20 +26,16 @@ class _TabItem {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  // Admin gets an extra Home tab. Staff only see what they need to sell.
   late final List<_TabItem> _tabs = [
     if (widget.isAdmin)
-      const _TabItem(
-        'Home',
-        Icons.dashboard_outlined,
-        Icons.dashboard,
-        PlaceholderTab(
-          icon: Icons.insights_outlined,
-          title: 'Daily summary',
-          message: "Today's sales, profit and low-stock items will appear here.",
-        ),
-      ),
+      const _TabItem('Home', Icons.dashboard_outlined, Icons.dashboard, DashboardScreen()),
     const _TabItem('Sell', Icons.point_of_sale_outlined, Icons.point_of_sale, SellScreen()),
+    _TabItem(
+      widget.isAdmin ? 'Sales' : 'My sales',
+      Icons.receipt_long_outlined,
+      Icons.receipt_long,
+      const SalesScreen(),
+    ),
     const _TabItem('Products', Icons.inventory_2_outlined, Icons.inventory_2, ProductsScreen()),
   ];
 
