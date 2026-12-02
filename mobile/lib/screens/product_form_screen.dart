@@ -1,9 +1,11 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../models/product.dart';
 import '../services/api_exception.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
+import '../utils/format.dart';
 import '../widgets/error_banner.dart';
 
 /// Shows 180 instead of 180.0 when editing
@@ -21,9 +23,9 @@ String? _requiredText(String? v, String label, {int max = 100}) {
 }
 
 String? _amount(String? v, String label) {
-  if (v == null || v.trim().isEmpty) return 'Enter $label';
-  final n = double.tryParse(v.trim());
-  if (n == null || n < 0) return 'Enter a valid amount';
+  final t = v?.trim() ?? '';
+  if (t.isEmpty) return 'Enter $label';
+  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t)) return 'Use numbers only, up to 2 decimals';
   return null;
 }
 
@@ -73,6 +75,26 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
+    final cost = double.parse(_cost.text.trim());
+    final price = double.parse(_price.text.trim());
+    if (price < cost) {
+      final proceed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Selling below cost?'),
+          content: Text(
+            'The selling price (${formatRs(price)}) is lower than the cost price '
+            '(${formatRs(cost)}). Every sale will show a loss. Save anyway?',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Go back')),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save anyway')),
+          ],
+        ),
+      );
+      if (proceed != true || !mounted) return;
+    }
+
     setState(() {
       _saving = true;
       _error = null;
@@ -82,8 +104,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       'name': _name.text.trim(),
       'sku': _sku.text.trim(),
       'unit': _unit.text.trim(),
-      'costPrice': double.parse(_cost.text.trim()),
-      'sellingPrice': double.parse(_price.text.trim()),
+      'costPrice': cost,
+      'sellingPrice': price,
       'lowStockAlert': int.parse(_low.text.trim()),
       // Stock itself is never edited here: it only changes through sales,
       // purchases and adjustments, so the history always adds up.
@@ -146,6 +168,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     required String label,
     required String? Function(String?) validator,
     TextInputType? keyboardType,
+    List<TextInputFormatter>? inputFormatters,
     String? helper,
   }) {
     return Padding(
@@ -154,6 +177,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         controller: controller,
         enabled: !_saving,
         keyboardType: keyboardType,
+        inputFormatters: inputFormatters,
         validator: validator,
         decoration: InputDecoration(labelText: label, helperText: helper),
       ),
@@ -164,6 +188,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   Widget build(BuildContext context) {
     const decimal = TextInputType.numberWithOptions(decimal: true);
     const whole = TextInputType.number;
+    final moneyFmt = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
+    final intFmt = [FilteringTextInputFormatter.digitsOnly];
 
     return Scaffold(
       appBar: AppBar(title: Text(_isEdit ? 'Edit product' : 'Add product')),
@@ -194,18 +220,21 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 controller: _cost,
                 label: 'Cost price (Rs.)',
                 keyboardType: decimal,
+                inputFormatters: moneyFmt,
                 validator: (v) => _amount(v, 'the cost price'),
               ),
               _field(
                 controller: _price,
                 label: 'Selling price (Rs.)',
                 keyboardType: decimal,
+                inputFormatters: moneyFmt,
                 validator: (v) => _amount(v, 'the selling price'),
               ),
               _field(
                 controller: _low,
                 label: 'Low-stock alert at',
                 keyboardType: whole,
+                inputFormatters: intFmt,
                 helper: 'You will see a warning at or below this quantity',
                 validator: (v) => _wholeNumber(v, 'a quantity'),
               ),
@@ -223,6 +252,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   controller: _opening,
                   label: 'Opening stock',
                   keyboardType: whole,
+                  inputFormatters: intFmt,
                   validator: (v) => _wholeNumber(v, 'the opening stock'),
                 ),
               const SizedBox(height: 8),
