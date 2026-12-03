@@ -86,3 +86,10 @@ moderator presence may influence behaviour. Results show usability problems, not
 ## References
 - Brooke, J. (1996) "SUS: a quick and dirty usability scale", in Jordan, P.W. et al. (eds) *Usability Evaluation in Industry*. London: Taylor & Francis, pp. 189–194.
 
+
+## Counting & Session Rules
+- **Role switch before T5:** Task T1 tests login using the `staff` credentials (`staff` / `staff123`). Before T5, the moderator signs out and signs in as `admin` (`admin` / `admin123`) for the participant; this switch is not timed or scored.
+- **Needed help (`Y/N`):** Recorded as `Y` whenever the moderator gives any hint (after 60 s stuck or on request).
+- **Errors (integer):** Count every error message shown, wrong screen opened, wrong value entered, or backtracking step.
+- **Timing & cut-off:** Timing starts when the moderator finishes reading the task and stops at the success state. At 180 seconds, stop the task and record `completed_unaided = N`.
+- **SUS language note:** If SUS statements are read aloud or explained in Nepali, note that the spoken Nepali explanation is not a validated translation of Brooke (1996) and record this as a study limitation.
