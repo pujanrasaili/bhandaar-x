@@ -93,3 +93,7 @@ moderator presence may influence behaviour. Results show usability problems, not
 - **Errors (integer):** Count every error message shown, wrong screen opened, wrong value entered, or backtracking step.
 - **Timing & cut-off:** Timing starts when the moderator finishes reading the task and stops at the success state. At 180 seconds, stop the task and record `completed_unaided = N`.
 - **SUS language note:** If SUS statements are read aloud or explained in Nepali, note that the spoken Nepali explanation is not a validated translation of Brooke (1996) and record this as a study limitation.
+
+## Role-Appropriate Task Allocation
+- **Shopkeepers / owners (`P` codes with owner/admin responsibilities):** Complete all 7 tasks (`T1`–`T4` under `staff` login, then `T5`–`T7` under `admin` login).
+- **Shop assistants (`P` codes with counter-staff responsibilities):** Complete `T1`–`T4` under `staff` login only, as assistants do not add products, view profit figures, or pay suppliers in daily shop operations. Each participant's SUS score reflects the screens they actually used.
