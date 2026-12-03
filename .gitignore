@@ -157,3 +157,9 @@ vite.config.ts.timestamp-*
 .nx/migrate-runs
 
 *.apk
+
+*.dump
+
+mobile/android/build/
+
+.idea/
