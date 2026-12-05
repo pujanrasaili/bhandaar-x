@@ -1,4 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
+import 'stock_history_screen.dart';
+
 import 'package:flutter/services.dart';
 
 import '../models/product.dart';
@@ -25,7 +28,8 @@ String? _requiredText(String? v, String label, {int max = 100}) {
 String? _amount(String? v, String label) {
   final t = v?.trim() ?? '';
   if (t.isEmpty) return 'Enter $label';
-  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t)) return 'Use numbers only, up to 2 decimals';
+  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t))
+    return 'Use numbers only, up to 2 decimals';
   return null;
 }
 
@@ -53,9 +57,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   late final _name = TextEditingController(text: widget.product?.name ?? '');
   late final _sku = TextEditingController(text: widget.product?.sku ?? '');
   late final _unit = TextEditingController(text: widget.product?.unit ?? 'pcs');
-  late final _cost = TextEditingController(text: _numText(widget.product?.costPrice));
-  late final _price = TextEditingController(text: _numText(widget.product?.sellingPrice));
-  late final _low = TextEditingController(text: (widget.product?.lowStockAlert ?? 5).toString());
+  late final _cost = TextEditingController(
+    text: _numText(widget.product?.costPrice),
+  );
+  late final _price = TextEditingController(
+    text: _numText(widget.product?.sellingPrice),
+  );
+  late final _low = TextEditingController(
+    text: (widget.product?.lowStockAlert ?? 5).toString(),
+  );
   final _opening = TextEditingController(text: '0');
 
   bool _saving = false;
@@ -87,8 +97,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             '(${formatRs(cost)}). Every sale will show a loss. Save anyway?',
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Go back')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Save anyway')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Go back'),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Save anyway'),
+            ),
           ],
         ),
       );
@@ -139,8 +155,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           'Its sales and stock history are kept.',
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Archive')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Archive'),
+          ),
         ],
       ),
     );
@@ -199,7 +221,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (_error != null) ...[ErrorBanner(message: _error!), const SizedBox(height: 16)],
+              if (_error != null) ...[
+                ErrorBanner(message: _error!),
+                const SizedBox(height: 16),
+              ],
               _field(
                 controller: _name,
                 label: 'Product name',
@@ -209,7 +234,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 controller: _sku,
                 label: 'SKU / code (optional)',
                 helper: 'Must be unique in your shop',
-                validator: (v) => (v ?? '').trim().length > 50 ? 'SKU is too long' : null,
+                validator: (v) =>
+                    (v ?? '').trim().length > 50 ? 'SKU is too long' : null,
               ),
               _field(
                 controller: _unit,
@@ -241,10 +267,27 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
               if (_isEdit)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 16),
-                  child: Text(
-                    'Current stock: ${widget.product!.stockQty} ${widget.product!.unit}. '
-                    'Stock changes through sales and purchases.',
-                    style: Theme.of(context).textTheme.bodySmall,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Current stock: ${widget.product!.stockQty} ${widget.product!.unit}. '
+                        'Stock changes through sales and purchases.',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                StockHistoryScreen(product: widget.product!),
+                          ),
+                        ),
+                        icon: const Icon(Icons.history),
+                        label: const Text('View stock history'),
+                      ),
+                    ],
                   ),
                 )
               else
@@ -262,7 +305,10 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     ? const SizedBox(
                         height: 22,
                         width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
                       )
                     : Text(_isEdit ? 'Save changes' : 'Add product'),
               ),
@@ -270,8 +316,14 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 const SizedBox(height: 12),
                 TextButton.icon(
                   onPressed: _saving ? null : _archive,
-                  icon: const Icon(Icons.archive_outlined, color: AppColors.error),
-                  label: const Text('Archive product', style: TextStyle(color: AppColors.error)),
+                  icon: const Icon(
+                    Icons.archive_outlined,
+                    color: AppColors.error,
+                  ),
+                  label: const Text(
+                    'Archive product',
+                    style: TextStyle(color: AppColors.error),
+                  ),
                 ),
               ],
             ],
@@ -281,4 +333,3 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     );
   }
 }
-
