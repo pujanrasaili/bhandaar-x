@@ -41,4 +41,16 @@ void main() {
       expect(parseWhole(''), isNull);
     });
   });
+
+  group('formatShort', () {
+    test('shortens chart labels', () {
+      expect(formatShort(0), '0');
+      expect(formatShort(850), '850');
+      expect(formatShort(1000), '1k');
+      expect(formatShort(1480), '1.5k');
+      expect(formatShort(4105), '4.1k');
+      expect(formatShort(12000), '12k');
+      expect(formatShort(150000), '1.5L');
+    });
+  });
 }
