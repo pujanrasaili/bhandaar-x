@@ -1,12 +1,42 @@
-﻿/// Formats an amount as rupees, e.g. Rs. 1,250 or Rs. 99.50
-String formatRs(num value) {
-  final isWhole = value == value.roundToDouble();
-  final parts = value.toStringAsFixed(isWhole ? 0 : 2).split('.');
-  final grouped = parts[0].replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
-  return 'Rs. ${parts.length > 1 ? '$grouped.${parts[1]}' : grouped}';
+/// Nepali digit grouping: 1,250 / 12,345 / 1,00,000 / 12,34,567
+String _groupNepali(String digits) {
+  if (digits.length <= 3) return digits;
+  final last3 = digits.substring(digits.length - 3);
+  var rest = digits.substring(0, digits.length - 3);
+  final parts = <String>[];
+  while (rest.length > 2) {
+    parts.insert(0, rest.substring(rest.length - 2));
+    rest = rest.substring(0, rest.length - 2);
+  }
+  if (rest.isNotEmpty) parts.insert(0, rest);
+  return '${parts.join(',')},$last3';
 }
 
-const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/// Formats an amount as rupees, e.g. Rs. 1,250, Rs. 12,34,567 or Rs. 99.50
+String formatRs(num value) {
+  final negative = value < 0;
+  final abs = value.abs();
+  final isWhole = abs == abs.roundToDouble();
+  final parts = abs.toStringAsFixed(isWhole ? 0 : 2).split('.');
+  final grouped = _groupNepali(parts[0]);
+  final amount = parts.length > 1 ? '$grouped.${parts[1]}' : grouped;
+  return 'Rs. ${negative ? '-' : ''}$amount';
+}
+
+const _months = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 /// e.g. "02 Dec 2026, 1:56 PM" in the phone's local time
 String formatDateTime(DateTime d) {
@@ -45,4 +75,3 @@ int? parseWhole(String raw) {
   if (!RegExp(r'^\d+$').hasMatch(t)) return null;
   return int.tryParse(t);
 }
-
