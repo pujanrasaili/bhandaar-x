@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../app_routes.dart';
 import '../config/api_config.dart';
@@ -83,14 +83,18 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  GestureDetector(onLongPress: _editServer, child: Text(
-                    'BhandaarX',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          color: AppColors.navy,
-                          fontWeight: FontWeight.bold,
-                        ),
-                  )),
+                  GestureDetector(
+                    onLongPress: _editServer,
+                    child: Text(
+                      'BhandaarX',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineLarge
+                          ?.copyWith(
+                            color: AppColors.navy,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                  ),
                   const SizedBox(height: 4),
                   const Text(
                     'Sign in to manage your shop',
@@ -125,13 +129,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       labelText: 'Password',
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
-                        tooltip:
-                            _obscurePassword ? 'Show password' : 'Hide password',
-                        icon: Icon(_obscurePassword
-                            ? Icons.visibility_outlined
-                            : Icons.visibility_off_outlined),
-                        onPressed: () =>
-                            setState(() => _obscurePassword = !_obscurePassword),
+                        tooltip: _obscurePassword
+                            ? 'Show password'
+                            : 'Hide password',
+                        icon: Icon(
+                          _obscurePassword
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined,
+                        ),
+                        onPressed: () => setState(
+                          () => _obscurePassword = !_obscurePassword,
+                        ),
                       ),
                     ),
                     validator: (v) =>
@@ -160,7 +168,6 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 }
-
 
 class _ServerDialog extends StatefulWidget {
   const _ServerDialog();
@@ -205,13 +212,12 @@ class _ServerDialogState extends State<_ServerDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancel'),
+        ),
         TextButton(onPressed: _save, child: const Text('Save')),
       ],
     );
   }
 }
-
-
-
-
