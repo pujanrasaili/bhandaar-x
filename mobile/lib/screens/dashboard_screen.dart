@@ -1,4 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import '../models/day_total.dart';
+import '../widgets/weekly_sales_chart.dart';
+
+import 'package:flutter/material.dart';
 
 import '../models/product.dart';
 import '../models/summary.dart';
@@ -25,6 +28,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   DailySummary? _summary;
   List<Product> _lowStock = [];
+  List<DayTotal> _trend = [];
   bool _loading = true;
   String? _error;
 
@@ -91,8 +95,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.all(16),
         children: [
-          if (_error != null) ...[ErrorBanner(message: _error!), const SizedBox(height: 12)],
-          Text('Today · ${s.date}', style: text.titleMedium),
+          if (_error != null) ...[
+            ErrorBanner(message: _error!),
+            const SizedBox(height: 12),
+          ],
+          Text('Today Â· ${s.date}', style: text.titleMedium),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -139,6 +146,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             'Profit = selling price minus cost price of the items sold today.',
             style: text.bodySmall,
           ),
+          if (_trend.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            WeeklySalesChart(days: _trend),
+          ],
           const SizedBox(height: 24),
           Text('Low stock (${s.lowStockCount})', style: text.titleMedium),
           const SizedBox(height: 8),
@@ -152,7 +163,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
             if (_lowStock.length > 5)
               Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: Text('+ ${_lowStock.length - 5} more in the Products tab', style: text.bodySmall),
+                child: Text(
+                  '+ ${_lowStock.length - 5} more in the Products tab',
+                  style: text.bodySmall,
+                ),
               ),
           ],
         ],
@@ -194,7 +208,11 @@ class _StatCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               value,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: color),
+              style: TextStyle(
+                fontSize: 22,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
           const SizedBox(height: 2),
@@ -221,9 +239,16 @@ class _LowStockTile extends StatelessWidget {
         side: const BorderSide(color: Color(0xFFDDE3EC)),
       ),
       child: ListTile(
-        title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-        subtitle: Text('${p.stockQty} ${p.unit} left · alert at ${p.lowStockAlert}'),
-        trailing: StatusBadge(label: p.stockQty == 0 ? 'Out of stock' : 'Low stock'),
+        title: Text(
+          p.name,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        subtitle: Text(
+          '${p.stockQty} ${p.unit} left Â· alert at ${p.lowStockAlert}',
+        ),
+        trailing: StatusBadge(
+          label: p.stockQty == 0 ? 'Out of stock' : 'Low stock',
+        ),
       ),
     );
   }
