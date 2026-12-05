@@ -11,7 +11,8 @@
         "migrate": "prisma migrate deploy",
         "fresh": "node scripts/reset-demo.js --yes && node scripts/seed-demo.js && node scripts/demo-dues.js",
         "postinstall": "prisma generate",
-        "demo-history": "node scripts/seed-history.js"
+        "demo-history": "node scripts/seed-history.js",
+        "isolation": "node scripts/isolation-test.js"
     },
     "keywords": [],
     "author": "",
