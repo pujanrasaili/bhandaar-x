@@ -1,6 +1,7 @@
-const prisma = require('../config/db');
+﻿const prisma = require('../config/db');
 const HttpError = require('../utils/httpError');
-const { todayInNepal, nepalDayRange } = require('../utils/dates');
+const { toPaisa } = require('../utils/money');
+const { todayInNepal, nepalDayRange, nepalDateOf, lastNepalDays } = require('../utils/dates');
 const { listSalesQuerySchema } = require('../validators/sale.validators');
 
 const saleInclude = {
@@ -230,4 +231,35 @@ async function summary(req, res, next) {
   }
 }
 
-module.exports = { create, list, getOne, summary };
+// Admin dashboard chart: total sales per day for the last 7 days (Nepal time)
+async function trend(req, res, next) {
+  try {
+    const { shopId } = req.user;
+    const days = lastNepalDays(7);
+    const start = nepalDayRange(days[0]).start;
+    const end = nepalDayRange(days[days.length - 1]).end;
+
+    const sales = await prisma.sale.findMany({
+      where: { shopId, createdAt: { gte: start, lt: end } },
+      select: { createdAt: true, totalAmount: true },
+    });
+
+    // Add up in paisa (whole numbers), grouped by Nepal calendar day
+    const byDay = new Map(days.map((d) => [d, { paisa: 0, count: 0 }]));
+    for (const s of sales) {
+      const bucket = byDay.get(nepalDateOf(s.createdAt));
+      if (!bucket) continue;
+      bucket.paisa += toPaisa(s.totalAmount);
+      bucket.count += 1;
+    }
+
+    res.status(200).json({
+      days: days.map((d) => ({ date: d, total: byDay.get(d).paisa / 100, saleCount: byDay.get(d).count })),
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { trend, create, list, getOne, summary };
+

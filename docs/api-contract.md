@@ -165,3 +165,6 @@ Updates `fullName` or `isActive`. Owner (`ADMIN`) accounts cannot be deactivated
 ### `POST /api/users/:id/reset-password`
 Resets a user's password (`password` 8–72 chars).
 * `204 No Content`
+
+### `GET /api/sales/trend` (Admin only)
+Returns daily sales totals (`total` in NPR and `saleCount`) for the last 7 Nepal calendar days (`UTC+05:45`), ordered oldest first and ending today.
