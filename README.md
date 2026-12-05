@@ -81,3 +81,7 @@ node docs/evaluation/analyze.js       # usability results
 
 ## More
 `docs/api-contract.md`, `docs/architecture.md`, `docs/evaluation/`.
+
+### Additional Verification & Demo Scripts
+- `npm run demo-ready` — Resets demo data and seeds 12 sample sales across the last 6 days for the dashboard trend chart.
+- `npm run isolation` — Runs 9 automated cross-tenant isolation checks verifying one shop cannot read or modify another shop's data.
