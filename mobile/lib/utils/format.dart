@@ -75,3 +75,24 @@ int? parseWhole(String raw) {
   if (!RegExp(r'^\d+$').hasMatch(t)) return null;
   return int.tryParse(t);
 }
+
+const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+String weekdayShort(DateTime d) => _weekdays[d.weekday - 1];
+
+/// e.g. "30 Nov"
+String formatDay(DateTime d) => '${d.day} ${_months[d.month - 1]}';
+
+/// Short form for chart labels: 850, 1.5k, 12k, 1.5L (lakh)
+String formatShort(num value) {
+  String trim(double v) {
+    final s = v.toStringAsFixed(1);
+    return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+  }
+
+  final abs = value.abs();
+  final sign = value < 0 ? '-' : '';
+  if (abs >= 100000) return '$sign${trim(abs / 100000)}L';
+  if (abs >= 1000) return '$sign${trim(abs / 1000)}k';
+  return '$sign${abs.round()}';
+}
