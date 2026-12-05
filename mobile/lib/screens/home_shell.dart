@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'staff_screen.dart';
+
+import 'package:flutter/material.dart';
 
 import '../app_routes.dart';
 import '../services/auth_service.dart';
@@ -29,17 +31,37 @@ class _HomeShellState extends State<HomeShell> {
 
   late final List<_TabItem> _tabs = [
     if (widget.isAdmin)
-      const _TabItem('Home', Icons.dashboard_outlined, Icons.dashboard, DashboardScreen()),
-    const _TabItem('Sell', Icons.point_of_sale_outlined, Icons.point_of_sale, SellScreen()),
+      const _TabItem(
+        'Home',
+        Icons.dashboard_outlined,
+        Icons.dashboard,
+        DashboardScreen(),
+      ),
+    const _TabItem(
+      'Sell',
+      Icons.point_of_sale_outlined,
+      Icons.point_of_sale,
+      SellScreen(),
+    ),
     _TabItem(
       widget.isAdmin ? 'Sales' : 'My sales',
       Icons.receipt_long_outlined,
       Icons.receipt_long,
       const SalesScreen(),
     ),
-    const _TabItem('Products', Icons.inventory_2_outlined, Icons.inventory_2, ProductsScreen()),
+    const _TabItem(
+      'Products',
+      Icons.inventory_2_outlined,
+      Icons.inventory_2,
+      ProductsScreen(),
+    ),
     if (widget.isAdmin)
-      const _TabItem('Suppliers', Icons.local_shipping_outlined, Icons.local_shipping, SuppliersScreen()),
+      const _TabItem(
+        'Suppliers',
+        Icons.local_shipping_outlined,
+        Icons.local_shipping,
+        SuppliersScreen(),
+      ),
   ];
 
   Future<void> _logout() async {
@@ -54,10 +76,26 @@ class _HomeShellState extends State<HomeShell> {
       appBar: AppBar(
         title: Text(_tabs[_index].label),
         actions: [
-          IconButton(tooltip: 'Log out', icon: const Icon(Icons.logout), onPressed: _logout),
+          if (widget.isAdmin)
+            IconButton(
+              tooltip: 'Staff accounts',
+              icon: const Icon(Icons.manage_accounts_outlined),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const StaffScreen()),
+              ),
+            ),
+          IconButton(
+            tooltip: 'Log out',
+            icon: const Icon(Icons.logout),
+            onPressed: _logout,
+          ),
         ],
       ),
-      body: IndexedStack(index: _index, children: [for (final t in _tabs) t.page]),
+      body: IndexedStack(
+        index: _index,
+        children: [for (final t in _tabs) t.page],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
