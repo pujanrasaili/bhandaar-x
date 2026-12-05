@@ -99,7 +99,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ErrorBanner(message: _error!),
             const SizedBox(height: 12),
           ],
-          Text('Today Â· ${s.date}', style: text.titleMedium),
+          Text('Today \u00B7 ${s.date}', style: text.titleMedium),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -244,7 +244,7 @@ class _LowStockTile extends StatelessWidget {
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         subtitle: Text(
-          '${p.stockQty} ${p.unit} left Â· alert at ${p.lowStockAlert}',
+          '${p.stockQty} ${p.unit} left \u00B7 alert at ${p.lowStockAlert}',
         ),
         trailing: StatusBadge(
           label: p.stockQty == 0 ? 'Out of stock' : 'Low stock',
