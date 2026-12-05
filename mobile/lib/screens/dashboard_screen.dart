@@ -55,11 +55,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final results = await Future.wait<Object>([
         _summaryService.today(),
         _productService.list(lowStockOnly: true),
+        _summaryService.trend().catchError((Object _) => <DayTotal>[]),
       ]);
       if (!mounted) return;
       setState(() {
         _summary = results[0] as DailySummary;
         _lowStock = results[1] as List<Product>;
+        _trend = results[2] as List<DayTotal>;
         _loading = false;
       });
     } on ApiException catch (e) {
