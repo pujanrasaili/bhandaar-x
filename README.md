@@ -4,7 +4,7 @@ Digital register for small and medium retail and wholesale businesses in Nepal: 
 sales, purchases and suppliers, with owner (Admin) and staff roles. Flutter, Node.js, PostgreSQL.
 
 Module: CIS099-2 Mobile Application Development, Assessment 2.  
-Team: Pujan Rasaili (2528098), Nimesh Karki (2439463).
+Team: Pujan Rasaili (2528898), Nimesh Karki (2439463).
 
 ## What works
 - Sign-in with Admin and Staff roles. Cost prices and supplier data are hidden from Staff by the API, not only by the screens.
