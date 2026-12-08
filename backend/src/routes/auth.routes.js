@@ -12,15 +12,17 @@ const {
 const {
   loginSchema,
   registerShopSchema,
+  changePasswordSchema,
 } = require('../validators/auth.validators');
 
 const {
   login,
   registerShop,
+  changePassword,
   me,
 } = require('../controllers/auth.controller');
 
-// Preserve the existing login rate limit.
+// Limit login attempts.
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: nodeEnv === 'production' ? 10 : 100,
@@ -31,7 +33,7 @@ const loginLimiter = rateLimit({
   },
 });
 
-// Limit public business registration attempts.
+// Limit business registration attempts.
 const registrationLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: nodeEnv === 'production' ? 5 : 30,
@@ -42,7 +44,19 @@ const registrationLimiter = rateLimit({
   },
 });
 
-// Public authentication endpoints.
+// Limit password change attempts for each authenticated user.
+const passwordChangeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: nodeEnv === 'production' ? 5 : 30,
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: 'Too many password change attempts. Please try again later.',
+  },
+});
+
+// Public routes.
 router.post(
   '/login',
   loginLimiter,
@@ -57,10 +71,18 @@ router.post(
   registerShop
 );
 
-// Authenticated endpoints.
+// Authenticated routes.
 router.get('/me', authenticate, me);
 
-// Preserve the existing role-protection endpoint.
+router.post(
+  '/change-password',
+  authenticate,
+  passwordChangeLimiter,
+  validate(changePasswordSchema),
+  changePassword
+);
+
+// Admin role verification.
 router.get(
   '/admin-check',
   authenticate,

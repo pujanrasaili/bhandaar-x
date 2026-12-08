@@ -21,10 +21,22 @@ async function authenticate(req, res, next) {
 
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },
-      select: { id: true, shopId: true, username: true, fullName: true, role: true, isActive: true },
+      select: {
+              id: true,
+              shopId: true,
+              username: true,
+              fullName: true,
+              role: true,
+              isActive: true,
+              authVersion: true,
+    },
     });
     if (!user || !user.isActive) {
-      throw new HttpError(401, 'Invalid or expired token');
+    throw new HttpError(401, 'Invalid or expired token');
+}
+
+    if (payload.authVersion !== user.authVersion) {
+    throw new HttpError(401, 'Invalid or expired token');
     }
 
     req.user = user;

@@ -18,4 +18,28 @@ const registerShopSchema = createUserSchema.extend({
   ),
 }).strict();
 
-module.exports = { loginSchema, registerShopSchema };
+// Authenticated password change validation
+const changePasswordSchema = z.object({
+  currentPassword: z.string()
+    .min(1, 'Current password is required')
+    .max(100),
+
+  newPassword: z.string()
+    .min(8, 'Password must be at least 8 characters')
+    .refine(
+      (value) => Buffer.byteLength(value, 'utf8') <= 72,
+      { message: 'Password must not exceed 72 bytes' }
+    ),
+}).strict().refine(
+  (data) => data.currentPassword !== data.newPassword,
+  {
+    message: 'New password must be different from the current password',
+    path: ['newPassword'],
+  }
+);
+
+module.exports = {
+  loginSchema,
+  registerShopSchema,
+  changePasswordSchema,
+};
