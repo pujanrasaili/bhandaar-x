@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -84,7 +84,9 @@ class _SellScreenState extends State<SellScreen> {
   void _add(Product p) {
     if (!_cart.add(p)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Only ${p.stockQty} ${p.unit} of ${p.name} in stock')),
+        SnackBar(
+          content: Text('Only ${p.stockQty} ${p.unit} of ${p.name} in stock'),
+        ),
       );
     }
   }
@@ -95,18 +97,24 @@ class _SellScreenState extends State<SellScreen> {
       MaterialPageRoute(builder: (_) => CartScreen(cart: _cart)),
     );
     if (result == null || !mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(result.duplicate
-          ? 'This sale was already recorded.'
-          : 'Sale recorded: ${formatRs(result.total)}'),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          result.duplicate
+              ? 'This sale was already recorded.'
+              : 'Sale recorded: ${formatRs(result.total)}',
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      bottomNavigationBar: _cart.isEmpty ? null : _CartBar(cart: _cart, onOpen: _openCart),
+      bottomNavigationBar: _cart.isEmpty
+          ? null
+          : _CartBar(cart: _cart, onOpen: _openCart),
       body: Column(
         children: [
           Padding(
@@ -138,7 +146,9 @@ class _SellScreenState extends State<SellScreen> {
   }
 
   Widget _buildBody() {
-    if (_loading && _products.isEmpty) return const Center(child: CircularProgressIndicator());
+    if (_loading && _products.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_error != null) {
       return MessageView(
         icon: Icons.cloud_off,
@@ -148,7 +158,10 @@ class _SellScreenState extends State<SellScreen> {
       );
     }
     if (_products.isEmpty) {
-      return const MessageView(icon: Icons.search_off, message: 'No products found.');
+      return const MessageView(
+        icon: Icons.search_off,
+        message: 'No products found.',
+      );
     }
     return RefreshIndicator(
       onRefresh: _load,
@@ -191,10 +204,10 @@ class _SellRow extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFDDE3EC)),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -204,13 +217,15 @@ class _SellRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(p.name,
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w600)),
+                  Text(
+                    p.name,
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                   const SizedBox(height: 2),
-                  Text('${formatRs(p.sellingPrice)}  ·  ${p.stockQty} ${p.unit} in stock'),
+                  Text(
+                    '${formatRs(p.sellingPrice)}  ·  ${p.stockQty} ${p.unit} in stock',
+                  ),
                   if (outOfStock) ...[
                     const SizedBox(height: 6),
                     const StatusBadge(label: 'Out of stock'),
@@ -223,7 +238,10 @@ class _SellRow extends StatelessWidget {
             ),
             if (!outOfStock)
               quantity == 0
-                  ? FilledButton.tonal(onPressed: onAdd, child: const Text('Add'))
+                  ? FilledButton.tonal(
+                      onPressed: onAdd,
+                      child: const Text('Add'),
+                    )
                   : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -232,8 +250,13 @@ class _SellRow extends StatelessWidget {
                           icon: const Icon(Icons.remove_circle_outline),
                           onPressed: () => onChange(quantity - 1),
                         ),
-                        Text('$quantity',
-                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        Text(
+                          '$quantity',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         IconButton(
                           tooltip: 'Add one',
                           icon: const Icon(Icons.add_circle_outline),
@@ -257,15 +280,19 @@ class _CartBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFDDE3EC))),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
       ),
       child: ElevatedButton.icon(
         onPressed: onOpen,
         style: ElevatedButton.styleFrom(backgroundColor: AppColors.navy),
         icon: const Icon(Icons.shopping_cart_outlined),
-        label: Text('View cart · ${cart.itemCount} items · ${formatRs(cart.total)}'),
+        label: Text(
+          'View cart · ${cart.itemCount} items · ${formatRs(cart.total)}',
+        ),
       ),
     );
   }

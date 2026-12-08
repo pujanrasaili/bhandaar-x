@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../models/sale.dart';
 import '../services/api_exception.dart';
@@ -69,7 +69,10 @@ class _SalesScreenState extends State<SalesScreen> {
   @override
   Widget build(BuildContext context) {
     // Sum in paisa (whole numbers) to avoid floating-point drift
-    final totalPaisa = _sales.fold<int>(0, (sum, s) => sum + (s.totalAmount * 100).round());
+    final totalPaisa = _sales.fold<int>(
+      0,
+      (sum, s) => sum + (s.totalAmount * 100).round(),
+    );
 
     return Column(
       children: [
@@ -90,8 +93,10 @@ class _SalesScreenState extends State<SalesScreen> {
               ),
               const Spacer(),
               if (!_loading && _error == null)
-                Text('${_sales.length} sales · ${formatRs(totalPaisa / 100)}',
-                    style: Theme.of(context).textTheme.bodySmall),
+                Text(
+                  '${_sales.length} sales · ${formatRs(totalPaisa / 100)}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
             ],
           ),
         ),
@@ -101,7 +106,9 @@ class _SalesScreenState extends State<SalesScreen> {
   }
 
   Widget _buildBody() {
-    if (_loading && _sales.isEmpty) return const Center(child: CircularProgressIndicator());
+    if (_loading && _sales.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_error != null) {
       return MessageView(
         icon: Icons.cloud_off,
@@ -141,18 +148,22 @@ class _SaleCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFDDE3EC)),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: ExpansionTile(
         shape: const Border(), // removes the default divider lines
         collapsedShape: const Border(),
-        title: Text(formatRs(s.totalAmount),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-        subtitle: Text('${s.customer ?? 'Walk-in customer'}\n${formatDateTime(s.createdAt)}$who'),
+        title: Text(
+          formatRs(s.totalAmount),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        subtitle: Text(
+          '${s.customer ?? 'Walk-in customer'}\n${formatDateTime(s.createdAt)}$who',
+        ),
 
         children: [
           for (final l in s.items)

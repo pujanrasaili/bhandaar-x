@@ -1,19 +1,29 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import 'app_routes.dart';
 import 'config/api_config.dart';
 import 'services/api_client.dart';
+import 'services/session.dart';
+import 'services/theme_service.dart';
 import 'theme/app_theme.dart';
 
 final navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await ApiConfig.load();
-  // If the server rejects our token anywhere in the app, go back to login.
+  await ThemeService.load();
+
   ApiClient.instance.onUnauthorized = () {
-    navigatorKey.currentState?.pushNamedAndRemoveUntil(AppRoutes.login, (_) => false);
+    Session.user = null;
+
+    navigatorKey.currentState?.pushNamedAndRemoveUntil(
+      AppRoutes.login,
+      (_) => false,
+    );
   };
+
   runApp(const BhandaarXApp());
 }
 
@@ -22,14 +32,20 @@ class BhandaarXApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'BhandaarX',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      navigatorKey: navigatorKey,
-      initialRoute: AppRoutes.splash,
-      routes: AppRoutes.routes,
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeService.mode,
+      builder: (context, mode, child) {
+        return MaterialApp(
+          title: 'BhandaarX',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: mode,
+          navigatorKey: navigatorKey,
+          initialRoute: AppRoutes.splash,
+          routes: AppRoutes.routes,
+        );
+      },
     );
   }
 }
-

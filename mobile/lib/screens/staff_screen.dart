@@ -114,8 +114,9 @@ class _StaffScreenState extends State<StaffScreen> {
   }
 
   Widget _buildBody() {
-    if (_loading && _users.isEmpty)
+    if (_loading && _users.isEmpty) {
       return const Center(child: CircularProgressIndicator());
+    }
     if (_error != null) {
       return MessageView(
         icon: Icons.cloud_off,
@@ -136,10 +137,12 @@ class _StaffScreenState extends State<StaffScreen> {
           return Card(
             margin: EdgeInsets.zero,
             elevation: 0,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: Color(0xFFDDE3EC)),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: ListTile(
               leading: Icon(

@@ -40,6 +40,7 @@ model User {
   shop             Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
   username         String            @unique
   passwordHash     String            @map("password_hash")
+  authVersion      Int               @default(0) @map("auth_version")
   fullName         String            @map("full_name")
   role             Role              @default(STAFF)
   isActive         Boolean           @default(true) @map("is_active")

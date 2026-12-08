@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../models/supplier.dart';
 import '../services/api_exception.dart';
@@ -55,12 +55,15 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   }
 
   void _toast(String message) =>
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
 
   Future<void> _edit() async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => SupplierFormScreen(supplier: _supplier)),
+      MaterialPageRoute(
+        builder: (_) => SupplierFormScreen(supplier: _supplier),
+      ),
     );
     if (changed == true) _load();
   }
@@ -68,13 +71,17 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   Future<void> _recordPurchase() async {
     final result = await Navigator.push<PurchaseResult>(
       context,
-      MaterialPageRoute(builder: (_) => RecordPurchaseScreen(supplier: _supplier)),
+      MaterialPageRoute(
+        builder: (_) => RecordPurchaseScreen(supplier: _supplier),
+      ),
     );
     if (result == null || !mounted) return;
     _load();
-    _toast(result.duplicate
-        ? 'This purchase was already recorded.'
-        : 'Purchase recorded: ${formatRs(result.total)}');
+    _toast(
+      result.duplicate
+          ? 'This purchase was already recorded.'
+          : 'Purchase recorded: ${formatRs(result.total)}',
+    );
   }
 
   Future<void> _pay() async {
@@ -84,7 +91,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
     );
     if (duplicate == null || !mounted) return;
     _load();
-    _toast(duplicate ? 'This payment was already recorded.' : 'Payment recorded.');
+    _toast(
+      duplicate ? 'This payment was already recorded.' : 'Payment recorded.',
+    );
   }
 
   @override
@@ -93,7 +102,11 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       appBar: AppBar(
         title: Text(_supplier.name),
         actions: [
-          IconButton(tooltip: 'Edit supplier', icon: const Icon(Icons.edit_outlined), onPressed: _edit),
+          IconButton(
+            tooltip: 'Edit supplier',
+            icon: const Icon(Icons.edit_outlined),
+            onPressed: _edit,
+          ),
         ],
       ),
       body: _buildBody(),
@@ -101,7 +114,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
   }
 
   Widget _buildBody() {
-    if (_loading && _ledger.isEmpty) return const Center(child: CircularProgressIndicator());
+    if (_loading && _ledger.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_error != null && _ledger.isEmpty) {
       return MessageView(
         icon: Icons.cloud_off,
@@ -121,14 +136,19 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFDDE3EC)),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(owes ? 'You owe this supplier' : 'Nothing owed', style: text.bodySmall),
+              Text(
+                owes ? 'You owe this supplier' : 'Nothing owed',
+                style: text.bodySmall,
+              ),
               const SizedBox(height: 4),
               Text(
                 formatRs(s.balance),
@@ -140,77 +160,81 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
               ),
               if (s.phone != null && s.phone!.isNotEmpty) ...[
                 const SizedBox(height: 8),
-Text('Phone: ${s.phone}'),
-],
-if (s.address != null && s.address!.isNotEmpty) Text('Address: ${s.address}'),
-],
-),
-),
-const SizedBox(height: 12),
-Row(
-children: [
-Expanded(
-child: FilledButton.icon(
-onPressed: _recordPurchase,
-icon: const Icon(Icons.add_shopping_cart),
-label: const Text('Record purchase'),
-),
-),
-const SizedBox(width: 12),
-Expanded(
-child: OutlinedButton.icon(
-onPressed: owes ? _pay : null, // nothing to pay when settled
-icon: const Icon(Icons.payments_outlined),
-label: const Text('Pay supplier'),
-),
-),
-],
-),
-const SizedBox(height: 24),
-Text('History', style: text.titleMedium),
-const SizedBox(height: 8),
-if (_ledger.isEmpty)
-const Text('No purchases or payments yet.')
-else
-for (final e in _ledger) _LedgerTile(entry: e),
-],
-);
+                Text('Phone: ${s.phone}'),
+              ],
+              if (s.address != null && s.address!.isNotEmpty)
+                Text('Address: ${s.address}'),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton.icon(
+                onPressed: _recordPurchase,
+                icon: const Icon(Icons.add_shopping_cart),
+                label: const Text('Record purchase'),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: owes ? _pay : null, // nothing to pay when settled
+                icon: const Icon(Icons.payments_outlined),
+                label: const Text('Pay supplier'),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 24),
+        Text('History', style: text.titleMedium),
+        const SizedBox(height: 8),
+        if (_ledger.isEmpty)
+          const Text('No purchases or payments yet.')
+        else
+          for (final e in _ledger) _LedgerTile(entry: e),
+      ],
+    );
+  }
 }
-}
+
 class _LedgerTile extends StatelessWidget {
-const _LedgerTile({required this.entry});
-final LedgerEntry entry;
-@override
-Widget build(BuildContext context) {
-final e = entry;
-final String title;
-final String details;
-if (e.isPurchase) {
-final duePaisa = (e.amount * 100).round() - ((e.paidNow ?? 0) * 100).round();
-title = 'Purchase ${formatRs(e.amount)}';
-details = 'Paid now ${formatRs(e.paidNow ?? 0)} · Due ${formatRs(duePaisa / 100)}';
-} else {
-title = 'Payment ${formatRs(e.amount)}';
-final method = paymentMethods[e.method] ?? e.method ?? '';
-details = (e.note ?? '').isEmpty ? method : '$method · ${e.note}';
-}
-return Card(
-margin: const EdgeInsets.only(bottom: 8),
-elevation: 0,
-color: Colors.white,
-shape: RoundedRectangleBorder(
-borderRadius: BorderRadius.circular(12),
-side: const BorderSide(color: Color(0xFFDDE3EC)),
-),
-child: ListTile(
-leading: Icon(
-e.isPurchase ? Icons.inventory_2_outlined : Icons.payments_outlined,
-color: AppColors.navy,
-),
-title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-subtitle: Text('$details\n${formatDateTime(e.date)}'),
-isThreeLine: true,
-),
-);
-}
+  const _LedgerTile({required this.entry});
+  final LedgerEntry entry;
+  @override
+  Widget build(BuildContext context) {
+    final e = entry;
+    final String title;
+    final String details;
+    if (e.isPurchase) {
+      final duePaisa =
+          (e.amount * 100).round() - ((e.paidNow ?? 0) * 100).round();
+      title = 'Purchase ${formatRs(e.amount)}';
+      details =
+          'Paid now ${formatRs(e.paidNow ?? 0)} · Due ${formatRs(duePaisa / 100)}';
+    } else {
+      title = 'Payment ${formatRs(e.amount)}';
+      final method = paymentMethods[e.method] ?? e.method ?? '';
+      details = (e.note ?? '').isEmpty ? method : '$method · ${e.note}';
+    }
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: 0,
+      color: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
+      child: ListTile(
+        leading: Icon(
+          e.isPurchase ? Icons.inventory_2_outlined : Icons.payments_outlined,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text('$details\n${formatDateTime(e.date)}'),
+        isThreeLine: true,
+      ),
+    );
+  }
 }

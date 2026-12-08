@@ -25,7 +25,7 @@ class ProductService {
   Future<String> uploadImage(XFile file) async {
     final sig = await _api.get('/products/upload-signature') as Map<String, dynamic>;
     final cloudName = sig['cloudName'] as String;
-    final host = Uri(scheme: 'https', host: 'api.' + 'cloudinary.com').toString();
+    final host = Uri(scheme: 'https', host: 'api.' 'cloudinary.com').toString();
     final uri = Uri.parse('$host/v1_1/$cloudName/image/upload');
 
     final request = http.MultipartRequest('POST', uri)

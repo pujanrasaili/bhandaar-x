@@ -1,3 +1,4 @@
+import 'settings_screen.dart';
 import 'staff_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -91,6 +92,88 @@ class _HomeShellState extends State<HomeShell> {
             onPressed: _logout,
           ),
         ],
+      ),
+      drawer: Drawer(
+        child: SafeArea(
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              DrawerHeader(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      Icons.storefront_outlined,
+                      size: 40,
+                      color: Theme.of(context).colorScheme.onPrimary,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'BhandaarX',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimary,
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      widget.isAdmin ? 'Business Owner' : 'Staff Account',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              for (var i = 0; i < _tabs.length; i++)
+                ListTile(
+                  leading: Icon(_tabs[i].icon),
+                  title: Text(_tabs[i].label),
+                  selected: _index == i,
+                  onTap: () {
+                    setState(() => _index = i);
+                    Navigator.pop(context);
+                  },
+                ),
+              const Divider(),
+              if (widget.isAdmin)
+                ListTile(
+                  leading: const Icon(Icons.manage_accounts_outlined),
+                  title: const Text('Staff Accounts'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const StaffScreen()),
+                    );
+                  },
+                ),
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: const Text('Settings'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.logout),
+                title: const Text('Log Out'),
+                onTap: () {
+                  Navigator.pop(context);
+                  _logout();
+                },
+              ),
+            ],
+          ),
+        ),
       ),
       body: IndexedStack(
         index: _index,

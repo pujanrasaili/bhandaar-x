@@ -1,9 +1,14 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
 
 class MessageView extends StatelessWidget {
-  const MessageView({super.key, required this.icon, required this.message, this.actionLabel, this.onAction});
+  const MessageView({
+    super.key,
+    required this.icon,
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+  });
   final IconData icon;
   final String message;
   final String? actionLabel;
@@ -17,7 +22,12 @@ class MessageView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: AppColors.navy.withValues(alpha: 0.5)),
+            Icon(
+              icon,
+              size: 48,
+              color: Theme.of(context).colorScheme.primary
+                  .withValues(alpha: 0.5),
+            ),
             const SizedBox(height: 12),
             Text(message, textAlign: TextAlign.center),
             if (actionLabel != null) ...[
