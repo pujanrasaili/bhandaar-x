@@ -29,9 +29,11 @@ class WeeklySalesChart extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFDDE3EC)),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,7 +87,7 @@ class _Bar extends StatelessWidget {
         : 8 + ratio * (WeeklySalesChart._barAreaHeight - 8);
     final color = isToday
         ? AppColors.teal
-        : AppColors.navy.withValues(alpha: 0.75);
+        : Theme.of(context).colorScheme.primary.withValues(alpha: 0.75);
     // Today is marked with a word as well as a colour
     final label = isToday ? 'Today' : weekdayShort(day.date);
     final sales = day.saleCount == 1 ? '1 sale' : '${day.saleCount} sales';

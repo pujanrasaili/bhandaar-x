@@ -9,7 +9,6 @@ import '../services/api_exception.dart';
 import '../services/data_signals.dart';
 import '../services/product_service.dart';
 import '../services/summary_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/error_banner.dart';
 import '../widgets/message_view.dart';
@@ -191,13 +190,15 @@ class _StatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = warn ? AppColors.error : AppColors.navy;
+    final color = warn
+        ? Theme.of(context).colorScheme.error
+        : Theme.of(context).colorScheme.primary;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFDDE3EC)),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,10 +236,10 @@ class _LowStockTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       elevation: 0,
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFDDE3EC)),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: ListTile(
         title: Text(

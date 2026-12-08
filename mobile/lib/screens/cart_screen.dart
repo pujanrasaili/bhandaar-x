@@ -1,10 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../models/cart.dart';
 import '../services/api_exception.dart';
 import '../services/data_signals.dart';
 import '../services/sale_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/error_banner.dart';
 import '../widgets/message_view.dart';
@@ -36,7 +35,10 @@ class _CartScreenState extends State<CartScreen> {
       _error = null;
     });
     try {
-      final result = await _service.create(widget.cart, customer: _customer.text);
+      final result = await _service.create(
+        widget.cart,
+        customer: _customer.text,
+      );
       widget.cart.clear();
       DataSignals.notifyProductsChanged(); // stock changed: refresh the lists
       if (!mounted) return;
@@ -62,7 +64,10 @@ class _CartScreenState extends State<CartScreen> {
           builder: (context, _) {
             final cart = widget.cart;
             if (cart.isEmpty) {
-              return const MessageView(icon: Icons.shopping_cart_outlined, message: 'The cart is empty.');
+              return const MessageView(
+                icon: Icons.shopping_cart_outlined,
+                message: 'The cart is empty.',
+              );
             }
             return Column(
               children: [
@@ -70,16 +75,21 @@ class _CartScreenState extends State<CartScreen> {
                   child: ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      if (_error != null) ...[ErrorBanner(message: _error!), const SizedBox(height: 12)],
+                      if (_error != null) ...[
+                        ErrorBanner(message: _error!),
+                        const SizedBox(height: 12),
+                      ],
                       for (final line in cart.lines)
                         Card(
                           margin: const EdgeInsets.only(bottom: 8),
                           elevation: 0,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.surface,
                           child: ListTile(
                             title: Text(line.product.name),
-                            subtitle: Text('${formatRs(line.product.sellingPrice)} each  ·  '
-                                '${formatRs(line.linePaisa / 100)}'),
+                            subtitle: Text(
+                              '${formatRs(line.product.sellingPrice)} each  ·  '
+                              '${formatRs(line.linePaisa / 100)}',
+                            ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
@@ -88,16 +98,26 @@ class _CartScreenState extends State<CartScreen> {
                                   icon: const Icon(Icons.remove_circle_outline),
                                   onPressed: _saving
                                       ? null
-                                      : () => cart.setQuantity(line.product.id, line.quantity - 1),
+                                      : () => cart.setQuantity(
+                                          line.product.id,
+                                          line.quantity - 1,
+                                        ),
                                 ),
-                                Text('${line.quantity}',
-                                    style: const TextStyle(fontWeight: FontWeight.bold)),
+                                Text(
+                                  '${line.quantity}',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                                 IconButton(
                                   tooltip: 'Add one',
                                   icon: const Icon(Icons.add_circle_outline),
                                   onPressed: _saving
                                       ? null
-                                      : () => cart.setQuantity(line.product.id, line.quantity + 1),
+                                      : () => cart.setQuantity(
+                                          line.product.id,
+                                          line.quantity + 1,
+                                        ),
                                 ),
                               ],
                             ),
@@ -119,9 +139,13 @@ class _CartScreenState extends State<CartScreen> {
                 ),
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(top: BorderSide(color: Color(0xFFDDE3EC))),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border(
+                      top: BorderSide(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
                   ),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -130,9 +154,14 @@ class _CartScreenState extends State<CartScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           const Text('Total', style: TextStyle(fontSize: 16)),
-                          Text(formatRs(cart.total),
-                              style: const TextStyle(
-                                  fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.navy)),
+                          Text(
+                            formatRs(cart.total),
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 12),
@@ -142,7 +171,10 @@ class _CartScreenState extends State<CartScreen> {
                             ? const SizedBox(
                                 height: 22,
                                 width: 22,
-                                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
                               )
                             : const Text('Confirm sale'),
                       ),

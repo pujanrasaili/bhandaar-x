@@ -158,7 +158,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
       final filtering = _searchController.text.isNotEmpty || _lowStockOnly;
       return MessageView(
         icon: Icons.inventory_2_outlined,
-        message: filtering ? 'No products match your search.' : 'No products yet.',
+        message: filtering
+            ? 'No products match your search.'
+            : 'No products yet.',
       );
     }
     return RefreshIndicator(
@@ -167,7 +169,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         itemCount: _products.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 8),
+        separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) {
           final p = _products[i];
           return _ProductCard(
@@ -182,7 +184,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
 }
 
 class _ProductCard extends StatelessWidget {
-  const _ProductCard({required this.product, required this.showCost, this.onTap});
+  const _ProductCard({
+    required this.product,
+    required this.showCost,
+    this.onTap,
+  });
 
   final Product product;
   final bool showCost;
@@ -225,10 +231,10 @@ class _ProductCard extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFDDE3EC)),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -244,7 +250,12 @@ class _ProductCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(p.name, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      p.name,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     if (p.sku != null && p.sku!.isNotEmpty)
                       Text('SKU: ${p.sku}', style: text.bodySmall),
                     const SizedBox(height: 6),
@@ -261,7 +272,9 @@ class _ProductCard extends StatelessWidget {
                 children: [
                   Text(
                     '${p.stockQty} ${p.unit}',
-                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   if (p.stockQty == 0)

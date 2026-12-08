@@ -5,8 +5,8 @@ import '../config/api_config.dart';
 import '../services/api_client.dart';
 import '../services/api_exception.dart';
 import '../services/auth_service.dart';
-import '../theme/app_theme.dart';
 import '../widgets/error_banner.dart';
+import 'register_shop_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -90,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineLarge
                           ?.copyWith(
-                            color: AppColors.navy,
+                            color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.bold,
                           ),
                     ),
@@ -158,6 +158,23 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           )
                         : const Text('Sign in'),
+                  ),
+
+                  const SizedBox(height: 24),
+                  const Text('New to BhandaarX?', textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: _isLoading
+                        ? null
+                        : () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const RegisterShopScreen(),
+                              ),
+                            );
+                          },
+                    child: const Text('Register Your Business'),
                   ),
                 ],
               ),

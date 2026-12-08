@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
@@ -7,7 +7,6 @@ import '../models/supplier.dart';
 import '../services/api_exception.dart';
 import '../services/data_signals.dart';
 import '../services/purchase_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/error_banner.dart';
 import 'product_picker_screen.dart';
@@ -15,8 +14,8 @@ import 'product_picker_screen.dart';
 /// One product line in the purchase, with its own text fields
 class _PurchaseLine {
   _PurchaseLine(this.product)
-      : quantity = TextEditingController(text: '1'),
-        unitCost = TextEditingController(text: numText(product.costPrice));
+    : quantity = TextEditingController(text: '1'),
+      unitCost = TextEditingController(text: numText(product.costPrice));
 
   final Product product;
   final TextEditingController quantity;
@@ -86,8 +85,9 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
     );
     if (product == null || !mounted) return;
     if (_lines.any((l) => l.product.id == product.id)) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('${product.name} is already in the list')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('${product.name} is already in the list')),
+      );
       return;
     }
     setState(() => _lines.add(_PurchaseLine(product)));
@@ -119,7 +119,8 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
 
     // Same idea as the payment screen: retrying an unchanged purchase reuses
     // its request id (never recorded twice); any change gets a fresh id.
-    final signature = '${widget.supplier.id}|$_paidPaisa|'
+    final signature =
+        '${widget.supplier.id}|$_paidPaisa|'
         '${lines.map((l) => '${l.productId}:${l.quantity}:${l.unitCostPaisa}').join(',')}';
     if (signature != _lastSignature) {
       _requestId = _uuid.v4();
@@ -158,10 +159,10 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
       key: ValueKey(p.id),
       margin: const EdgeInsets.only(bottom: 12),
       elevation: 0,
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFDDE3EC)),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 8, 8, 14),
@@ -171,7 +172,12 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text(p.name, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                  child: Text(
+                    p.name,
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Remove',
@@ -180,7 +186,10 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
                 ),
               ],
             ),
-            Text('In stock now: ${p.stockQty} ${p.unit}', style: text.bodySmall),
+            Text(
+              'In stock now: ${p.stockQty} ${p.unit}',
+              style: text.bodySmall,
+            ),
             const SizedBox(height: 12),
             Padding(
               padding: const EdgeInsets.only(right: 6),
@@ -206,9 +215,15 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
                       controller: line.unitCost,
                       enabled: !_saving,
                       autovalidateMode: AutovalidateMode.onUserInteraction,
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-                      decoration: const InputDecoration(labelText: 'Cost each (Rs.)'),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Cost each (Rs.)',
+                      ),
                       validator: _validateCost,
                       onChanged: (_) => setState(() {}),
                     ),
@@ -221,8 +236,10 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
               alignment: Alignment.centerRight,
               child: Padding(
                 padding: const EdgeInsets.only(right: 6),
-                child: Text('Line total ${formatRs(line.linePaisa / 100)}',
-                    style: const TextStyle(fontWeight: FontWeight.w600)),
+                child: Text(
+                  'Line total ${formatRs(line.linePaisa / 100)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
               ),
             ),
           ],
@@ -238,79 +255,98 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Record purchase')),
-body: SafeArea(
-child: Form(
-key: _formKey,
-// Column inside a scroll view builds every field, so all of them are validated
-child: SingleChildScrollView(
-padding: const EdgeInsets.all(16),
-child: Column(
-crossAxisAlignment: CrossAxisAlignment.stretch,
-children: [
-if (_error != null) ...[ErrorBanner(message: _error!), const SizedBox(height: 12)],
-Text('Supplier: ${widget.supplier.name}', style: text.titleMedium),
-const SizedBox(height: 12),
-for (var i = 0; i < _lines.length; i++) _lineCard(i),
-OutlinedButton.icon(
-onPressed: _saving ? null : _addProduct,
-icon: const Icon(Icons.add),
-label: const Text('Add product'),
-),
-const SizedBox(height: 24),
-Row(
-mainAxisAlignment: MainAxisAlignment.spaceBetween,
-children: [
-const Text('Total', style: TextStyle(fontSize: 16)),
-Text(formatRs(_totalPaisa / 100),
-style: const TextStyle(
-fontSize: 22, fontWeight: FontWeight.bold, color: AppColors.navy)),
-],
-),
-const SizedBox(height: 12),
-TextFormField(
-controller: _paid,
-enabled: !_saving,
-autovalidateMode: AutovalidateMode.onUserInteraction,
-keyboardType: const TextInputType.numberWithOptions(decimal: true),
-inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-decoration: const InputDecoration(
-labelText: 'Paid now (Rs.)',
-helperText: 'Leave 0 if you are buying on credit',
-),
-validator: (v) {
-final paisa = parsePaisa(v ?? '');
-if (paisa == null) return 'Enter 0 or an amount';
-if (paisa > _totalPaisa) return 'More than the total';
-return null;
-},
-onChanged: (_) => setState(() {}),
-),
-const SizedBox(height: 8),
-Text('Still due to supplier: ${formatRs(duePaisa / 100)}',
-style: const TextStyle(fontWeight: FontWeight.w600)),
-const SizedBox(height: 8),
-Text(
-'Stock goes up when you confirm. The cost you enter becomes the '
-"product's new cost price, so profit uses your latest cost.",
-style: text.bodySmall,
-),
-const SizedBox(height: 16),
-ElevatedButton(
-onPressed: _saving ? null : _submit,
-child: _saving
-? const SizedBox(
-height: 22,
-width: 22,
-child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-)
-: const Text('Confirm purchase'),
-),
-],
-),
-),
-),
-),
-);
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          // Column inside a scroll view builds every field, so all of them are validated
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_error != null) ...[
+                  ErrorBanner(message: _error!),
+                  const SizedBox(height: 12),
+                ],
+                Text(
+                  'Supplier: ${widget.supplier.name}',
+                  style: text.titleMedium,
+                ),
+                const SizedBox(height: 12),
+                for (var i = 0; i < _lines.length; i++) _lineCard(i),
+                OutlinedButton.icon(
+                  onPressed: _saving ? null : _addProduct,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add product'),
+                ),
+                const SizedBox(height: 24),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Total', style: TextStyle(fontSize: 16)),
+                    Text(
+                      formatRs(_totalPaisa / 100),
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _paid,
+                  enabled: !_saving,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'Paid now (Rs.)',
+                    helperText: 'Leave 0 if you are buying on credit',
+                  ),
+                  validator: (v) {
+                    final paisa = parsePaisa(v ?? '');
+                    if (paisa == null) return 'Enter 0 or an amount';
+                    if (paisa > _totalPaisa) return 'More than the total';
+                    return null;
+                  },
+                  onChanged: (_) => setState(() {}),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Still due to supplier: ${formatRs(duePaisa / 100)}',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Stock goes up when you confirm. The cost you enter becomes the '
+                  "product's new cost price, so profit uses your latest cost.",
+                  style: text.bodySmall,
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _saving ? null : _submit,
+                  child: _saving
+                      ? const SizedBox(
+                          height: 22,
+                          width: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text('Confirm purchase'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
-}
-

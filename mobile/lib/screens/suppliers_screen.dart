@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -87,7 +87,10 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalDuePaisa = _suppliers.fold<int>(0, (sum, s) => sum + (s.balance * 100).round());
+    final totalDuePaisa = _suppliers.fold<int>(
+      0,
+      (sum, s) => sum + (s.balance * 100).round(),
+    );
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -127,20 +130,27 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.surface,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: const Color(0xFFDDE3EC)),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text('Total payable to suppliers', style: TextStyle(fontWeight: FontWeight.w500)),
+                    const Text(
+                      'Total payable to suppliers',
+                      style: TextStyle(fontWeight: FontWeight.w500),
+                    ),
                     Text(
                       formatRs(totalDuePaisa / 100),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: totalDuePaisa > 0 ? AppColors.error : AppColors.navy,
+                        color: totalDuePaisa > 0
+                            ? Theme.of(context).colorScheme.error
+                            : Theme.of(context).colorScheme.primary,
                       ),
                     ),
                   ],
@@ -168,7 +178,9 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     if (_suppliers.isEmpty) {
       return MessageView(
         icon: Icons.local_shipping_outlined,
-        message: _searchController.text.isNotEmpty ? 'No suppliers match your search.' : 'No suppliers yet.',
+        message: _searchController.text.isNotEmpty
+            ? 'No suppliers match your search.'
+            : 'No suppliers yet.',
       );
     }
     return RefreshIndicator(
@@ -184,18 +196,25 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
           return Card(
             margin: EdgeInsets.zero,
             elevation: 0,
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
-              side: const BorderSide(color: Color(0xFFDDE3EC)),
+              side: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
             ),
             child: ListTile(
               onTap: () => _openDetail(s),
-              title: Text(s.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              subtitle: Text([
-                if (s.phone != null && s.phone!.isNotEmpty) s.phone!,
-                if (s.address != null && s.address!.isNotEmpty) s.address!,
-              ].join(' · ').ifEmpty('No contact info')),
+              title: Text(
+                s.name,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(
+                [
+                  if (s.phone != null && s.phone!.isNotEmpty) s.phone!,
+                  if (s.address != null && s.address!.isNotEmpty) s.address!,
+                ].join(' · ').ifEmpty('No contact info'),
+              ),
               trailing: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,

@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -90,7 +90,9 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
   }
 
   Widget _buildBody() {
-    if (_loading && _products.isEmpty) return const Center(child: CircularProgressIndicator());
+    if (_loading && _products.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_error != null) {
       return MessageView(
         icon: Icons.cloud_off,
@@ -100,7 +102,10 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
       );
     }
     if (_products.isEmpty) {
-      return const MessageView(icon: Icons.search_off, message: 'No products found.');
+      return const MessageView(
+        icon: Icons.search_off,
+        message: 'No products found.',
+      );
     }
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
@@ -111,15 +116,22 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
         return Card(
           margin: EdgeInsets.zero,
           elevation: 0,
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
-            side: const BorderSide(color: Color(0xFFDDE3EC)),
+            side: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
           ),
           child: ListTile(
-            title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-            subtitle: Text('${p.stockQty} ${p.unit} in stock'
-                '${p.costPrice != null ? ' · Cost ${formatRs(p.costPrice!)}' : ''}'),
+            title: Text(
+              p.name,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            subtitle: Text(
+              '${p.stockQty} ${p.unit} in stock'
+              '${p.costPrice != null ? ' · Cost ${formatRs(p.costPrice!)}' : ''}',
+            ),
             onTap: () => Navigator.pop(context, p),
           ),
         );

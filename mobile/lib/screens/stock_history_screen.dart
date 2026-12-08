@@ -1,10 +1,9 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../models/product.dart';
 import '../models/stock_movement.dart';
 import '../services/api_exception.dart';
 import '../services/product_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/message_view.dart';
 
@@ -59,7 +58,9 @@ class _StockHistoryScreenState extends State<StockHistoryScreen> {
   }
 
   Widget _buildBody(String unit) {
-    if (_loading && _items.isEmpty) return const Center(child: CircularProgressIndicator());
+    if (_loading && _items.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
     if (_error != null) {
       return MessageView(
         icon: Icons.cloud_off,
@@ -69,7 +70,10 @@ class _StockHistoryScreenState extends State<StockHistoryScreen> {
       );
     }
     if (_items.isEmpty) {
-      return const MessageView(icon: Icons.history, message: 'No stock changes recorded yet.');
+      return const MessageView(
+        icon: Icons.history,
+        message: 'No stock changes recorded yet.',
+      );
     }
     return RefreshIndicator(
       onRefresh: _load,
@@ -107,19 +111,20 @@ class _MovementTile extends StatelessWidget {
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0xFFDDE3EC)),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: ListTile(
-        leading: Icon(icon, color: AppColors.navy),
-        title: Text('$label  $sign${m.quantity} $unit',
-            style: const TextStyle(fontWeight: FontWeight.w600)),
+        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+        title: Text(
+          '$label  $sign${m.quantity} $unit',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         subtitle: Text('$details\n${formatDateTime(m.createdAt)}'),
         isThreeLine: true,
       ),
     );
   }
 }
-
