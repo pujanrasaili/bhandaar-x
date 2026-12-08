@@ -1,22 +1,22 @@
-﻿const { z } = require('zod');
+const { z } = require('zod');
 
-// Money: a number rounded to 2 decimal places
 const money = z.number().min(0).max(99999999).transform((v) => Math.round(v * 100) / 100);
 
 const fields = {
   name: z.string().trim().min(1, 'Name is required').max(100),
   sku: z.string().trim().max(50),
   unit: z.string().trim().min(1).max(20),
+  imageUrl: z.string().trim().url('Invalid image URL').max(500).nullable(),
   costPrice: money,
   sellingPrice: money,
   lowStockAlert: z.number().int().min(0).max(1000000),
 };
 
-// Unknown keys (stockQty, shopId, isActive...) are stripped automatically
 const createProductSchema = z.object({
   name: fields.name,
   sku: fields.sku.optional(),
   unit: fields.unit.optional(),
+  imageUrl: fields.imageUrl.optional(),
   costPrice: fields.costPrice.optional(),
   sellingPrice: fields.sellingPrice.optional(),
   lowStockAlert: fields.lowStockAlert.optional(),
@@ -28,6 +28,7 @@ const updateProductSchema = z
     name: fields.name.optional(),
     sku: fields.sku.optional(),
     unit: fields.unit.optional(),
+    imageUrl: fields.imageUrl.optional(),
     costPrice: fields.costPrice.optional(),
     sellingPrice: fields.sellingPrice.optional(),
     lowStockAlert: fields.lowStockAlert.optional(),

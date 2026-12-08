@@ -1,4 +1,5 @@
-﻿const prisma = require('../config/db');
+const crypto = require('crypto');
+const prisma = require('../config/db');
 const HttpError = require('../utils/httpError');
 const { listQuerySchema } = require('../validators/product.validators');
 
@@ -9,6 +10,7 @@ function toProductDto(p, role) {
     name: p.name,
     sku: p.sku,
     unit: p.unit,
+    imageUrl: p.imageUrl ?? null,
     sellingPrice: Number(p.sellingPrice),
     stockQty: p.stockQty,
     lowStockAlert: p.lowStockAlert,
@@ -21,7 +23,27 @@ function toProductDto(p, role) {
   return dto;
 }
 
-// Every lookup includes shopId, so one shop can never read another shop's data
+// Signed upload params so CLOUDINARY_API_SECRET never leaves the server
+function uploadSignature(req, res, next) {
+  try {
+    const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
+    const apiKey = process.env.CLOUDINARY_API_KEY;
+    const apiSecret = process.env.CLOUDINARY_API_SECRET;
+    if (!cloudName || !apiKey || !apiSecret) {
+      throw new HttpError(503, 'Cloudinary upload is not configured on the server');
+    }
+
+    const timestamp = Math.round(Date.now() / 1000);
+    const folder = `bhandaarx/${req.user.shopId}`;
+    const toSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
+    const signature = crypto.createHash('sha1').update(toSign).digest('hex');
+
+    res.status(200).json({ cloudName, apiKey, timestamp, folder, signature });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function findOwnProduct(req) {
   const product = await prisma.product.findFirst({
     where: { id: req.params.id, shopId: req.user.shopId, isActive: true },
@@ -83,7 +105,6 @@ async function create(req, res, next) {
     const d = req.body;
     const { shopId, id: userId } = req.user;
 
-    // Product and its opening-stock movement are saved together or not at all
     const product = await prisma.$transaction(async (tx) => {
       const created = await tx.product.create({
         data: {
@@ -91,6 +112,7 @@ async function create(req, res, next) {
           name: d.name,
           sku: d.sku || null,
           unit: d.unit ?? 'pcs',
+          imageUrl: d.imageUrl ?? null,
           costPrice: d.costPrice ?? 0,
           sellingPrice: d.sellingPrice ?? 0,
           stockQty: d.openingStock ?? 0,
@@ -132,6 +154,7 @@ async function update(req, res, next) {
         name: d.name,
         sku: d.sku === undefined ? undefined : d.sku || null,
         unit: d.unit,
+        imageUrl: d.imageUrl,
         costPrice: d.costPrice,
         sellingPrice: d.sellingPrice,
         lowStockAlert: d.lowStockAlert,
@@ -144,7 +167,6 @@ async function update(req, res, next) {
   }
 }
 
-// Soft delete: old sales and stock history keep pointing at the product
 async function remove(req, res, next) {
   try {
     await findOwnProduct(req);
@@ -158,8 +180,6 @@ async function remove(req, res, next) {
   }
 }
 
-
-// Admin only: full stock history of one product, newest first
 async function movements(req, res, next) {
   try {
     await findOwnProduct(req);
@@ -201,5 +221,4 @@ async function movements(req, res, next) {
   }
 }
 
-module.exports = { list, getOne, create, update, remove, movements };
-
+module.exports = { list, getOne, create, update, remove, movements, uploadSignature };

@@ -1,4 +1,4 @@
-﻿name: bhandaarx
+name: bhandaarx
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -37,6 +37,7 @@ dependencies:
   http: ^1.6.0
   flutter_secure_storage: ^11.2.0
   uuid: ^4.6.0
+  image_picker: ^1.2.4
 
 dev_dependencies:
   flutter_test:
