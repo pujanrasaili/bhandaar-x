@@ -1,8 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
-
-import 'stock_history_screen.dart';
-
 import 'package:flutter/services.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../models/product.dart';
 import '../services/api_exception.dart';
@@ -10,14 +10,13 @@ import '../services/product_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/error_banner.dart';
+import 'stock_history_screen.dart';
 
-/// Shows 180 instead of 180.0 when editing
 String _numText(num? v) {
   if (v == null) return '';
   return v == v.roundToDouble() ? v.toInt().toString() : v.toString();
 }
 
-// Validators mirror the API rules, so most mistakes are caught before any request
 String? _requiredText(String? v, String label, {int max = 100}) {
   final t = v?.trim() ?? '';
   if (t.isEmpty) return 'Enter $label';
@@ -28,8 +27,9 @@ String? _requiredText(String? v, String label, {int max = 100}) {
 String? _amount(String? v, String label) {
   final t = v?.trim() ?? '';
   if (t.isEmpty) return 'Enter $label';
-  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t))
+  if (!RegExp(r'^\d+(\.\d{1,2})?$').hasMatch(t)) {
     return 'Use numbers only, up to 2 decimals';
+  }
   return null;
 }
 
@@ -43,7 +43,6 @@ String? _wholeNumber(String? v, String label) {
 class ProductFormScreen extends StatefulWidget {
   const ProductFormScreen({super.key, this.product});
 
-  /// null = add a new product, otherwise edit this one
   final Product? product;
 
   @override
@@ -53,6 +52,7 @@ class ProductFormScreen extends StatefulWidget {
 class _ProductFormScreenState extends State<ProductFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _service = ProductService();
+  final _picker = ImagePicker();
 
   late final _name = TextEditingController(text: widget.product?.name ?? '');
   late final _sku = TextEditingController(text: widget.product?.sku ?? '');
@@ -68,6 +68,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   );
   final _opening = TextEditingController(text: '0');
 
+  XFile? _pickedImage;
+  late String? _imageUrl = widget.product?.imageUrl;
   bool _saving = false;
   String? _error;
 
@@ -79,6 +81,76 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       c.dispose();
     }
     super.dispose();
+  }
+
+  Future<void> _pickPhoto(ImageSource source) async {
+    try {
+      final picked = await _picker.pickImage(
+        source: source,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 80,
+      );
+      if (picked != null && mounted) {
+        setState(() {
+          _pickedImage = picked;
+          _error = null;
+        });
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () =>
+            _error = 'Could not access photo. Check camera/storage permission.',
+      );
+    }
+  }
+
+  void _showPhotoOptions() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('Take photo'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickPhoto(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('Choose from gallery'),
+              onTap: () {
+                Navigator.pop(ctx);
+                _pickPhoto(ImageSource.gallery);
+              },
+            ),
+            if (_pickedImage != null || _imageUrl != null)
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline,
+                  color: AppColors.error,
+                ),
+                title: const Text(
+                  'Remove photo',
+                  style: TextStyle(color: AppColors.error),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  setState(() {
+                    _pickedImage = null;
+                    _imageUrl = null;
+                  });
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _save() async {
@@ -116,30 +188,40 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _error = null;
     });
 
-    final data = <String, dynamic>{
-      'name': _name.text.trim(),
-      'sku': _sku.text.trim(),
-      'unit': _unit.text.trim(),
-      'costPrice': cost,
-      'sellingPrice': price,
-      'lowStockAlert': int.parse(_low.text.trim()),
-      // Stock itself is never edited here: it only changes through sales,
-      // purchases and adjustments, so the history always adds up.
-      if (!_isEdit) 'openingStock': int.parse(_opening.text.trim()),
-    };
-
     try {
+      String? finalImageUrl = _imageUrl;
+      if (_pickedImage != null) {
+        finalImageUrl = await _service.uploadImage(_pickedImage!);
+      }
+
+      final data = <String, dynamic>{
+        'name': _name.text.trim(),
+        'sku': _sku.text.trim(),
+        'unit': _unit.text.trim(),
+        'imageUrl': finalImageUrl,
+        'costPrice': cost,
+        'sellingPrice': price,
+        'lowStockAlert': int.parse(_low.text.trim()),
+        if (!_isEdit) 'openingStock': int.parse(_opening.text.trim()),
+      };
+
       if (_isEdit) {
         await _service.update(widget.product!.id, data);
       } else {
         await _service.create(data);
       }
       if (!mounted) return;
-      Navigator.pop(context, true); // tells the list to refresh
+      Navigator.pop(context, true);
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
         _error = e.message;
+        _saving = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Could not upload photo. Check your internet connection.';
         _saving = false;
       });
     }
@@ -206,13 +288,94 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     );
   }
 
+  Widget _photoCard() {
+    Widget preview;
+    if (_pickedImage != null) {
+      preview = ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.file(
+          File(_pickedImage!.path),
+          width: 64,
+          height: 64,
+          fit: BoxFit.cover,
+        ),
+      );
+    } else if (_imageUrl != null && _imageUrl!.isNotEmpty) {
+      preview = ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: Image.network(
+          _imageUrl!,
+          width: 64,
+          height: 64,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _placeholderBox(),
+        ),
+      );
+    } else {
+      preview = _placeholderBox();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFDDE3EC)),
+        ),
+        child: Row(
+          children: [
+            preview,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Product photo (optional)',
+                    style: Theme.of(context).textTheme.titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Stored securely in Cloudinary',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            OutlinedButton.icon(
+              onPressed: _saving ? null : _showPhotoOptions,
+              icon: const Icon(Icons.add_a_photo_outlined, size: 18),
+              label: Text(
+                (_pickedImage != null || _imageUrl != null) ? 'Change' : 'Add',
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _placeholderBox() {
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: const Icon(Icons.inventory_2_outlined, color: AppColors.navy),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     const decimal = TextInputType.numberWithOptions(decimal: true);
     const whole = TextInputType.number;
     final moneyFmt = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
     final intFmt = [FilteringTextInputFormatter.digitsOnly];
-
     return Scaffold(
       appBar: AppBar(title: Text(_isEdit ? 'Edit product' : 'Add product')),
       body: SafeArea(
@@ -225,6 +388,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 ErrorBanner(message: _error!),
                 const SizedBox(height: 16),
               ],
+              _photoCard(),
               _field(
                 controller: _name,
                 label: 'Product name',

@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -28,7 +28,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
   bool _loading = true;
   bool _lowStockOnly = false;
   String? _error;
-  int _requestId = 0; // lets us ignore slow, out-of-date responses
+  int _requestId = 0;
 
   void _onDataChanged() => _load();
 
@@ -58,7 +58,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         search: _searchController.text,
         lowStockOnly: _lowStockOnly,
       );
-      if (!mounted || requestId != _requestId) return; // a newer search replaced this one
+      if (!mounted || requestId != _requestId) return;
       setState(() {
         _products = items;
         _loading = false;
@@ -72,7 +72,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
     }
   }
 
-  // Wait 400 ms after the last keystroke so we don't call the API for every letter
   void _onSearchChanged(String _) {
     setState(() {});
     _debounce?.cancel();
@@ -168,7 +167,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         itemCount: _products.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 8),
+        separatorBuilder: (_, __) => const SizedBox(height: 8),
         itemBuilder: (_, i) {
           final p = _products[i];
           return _ProductCard(
@@ -184,9 +183,38 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
 class _ProductCard extends StatelessWidget {
   const _ProductCard({required this.product, required this.showCost, this.onTap});
+
   final Product product;
   final bool showCost;
   final VoidCallback? onTap;
+
+  Widget _thumbnail(Product p) {
+    if (p.imageUrl != null && p.imageUrl!.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.network(
+          p.imageUrl!,
+          width: 48,
+          height: 48,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _fallbackThumb(),
+        ),
+      );
+    }
+    return _fallbackThumb();
+  }
+
+  Widget _fallbackThumb() {
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF1F5F9),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: const Icon(Icons.inventory_2_outlined, size: 22),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -210,6 +238,8 @@ class _ProductCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              _thumbnail(p),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -218,17 +248,21 @@ class _ProductCard extends StatelessWidget {
                     if (p.sku != null && p.sku!.isNotEmpty)
                       Text('SKU: ${p.sku}', style: text.bodySmall),
                     const SizedBox(height: 6),
-                    Text(hasCost
-                        ? 'Sell ${formatRs(p.sellingPrice)}  ·  Cost ${formatRs(p.costPrice!)}'
-                        : 'Price ${formatRs(p.sellingPrice)}'),
+                    Text(
+                      hasCost
+                          ? 'Sell ${formatRs(p.sellingPrice)}  ·  Cost ${formatRs(p.costPrice!)}'
+                          : 'Price ${formatRs(p.sellingPrice)}',
+                    ),
                   ],
                 ),
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('${p.stockQty} ${p.unit}',
-                      style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+                  Text(
+                    '${p.stockQty} ${p.unit}',
+                    style: text.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 6),
                   if (p.stockQty == 0)
                     const StatusBadge(label: 'Out of stock')

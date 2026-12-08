@@ -1,8 +1,9 @@
-﻿class Product {
+class Product {
   final String id;
   final String name;
   final String? sku;
   final String unit;
+  final String? imageUrl;
   final double sellingPrice;
   final double? costPrice; // null for Staff: the server never sends it
   final int stockQty;
@@ -14,6 +15,7 @@
     required this.name,
     required this.sku,
     required this.unit,
+    this.imageUrl,
     required this.sellingPrice,
     required this.costPrice,
     required this.stockQty,
@@ -26,6 +28,7 @@
         name: json['name'] as String,
         sku: json['sku'] as String?,
         unit: json['unit'] as String,
+        imageUrl: json['imageUrl'] as String?,
         sellingPrice: (json['sellingPrice'] as num).toDouble(),
         costPrice: (json['costPrice'] as num?)?.toDouble(),
         stockQty: json['stockQty'] as int,
