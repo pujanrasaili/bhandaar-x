@@ -117,7 +117,15 @@ class _MovementTile extends StatelessWidget {
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: ListTile(
-        leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
+        leading: CircleAvatar(
+          backgroundColor: m.type == 'OUT'
+              ? Theme.of(context).colorScheme.secondaryContainer
+              : Theme.of(context).colorScheme.primaryContainer,
+          foregroundColor: m.type == 'OUT'
+              ? Theme.of(context).colorScheme.onSecondaryContainer
+              : Theme.of(context).colorScheme.onPrimaryContainer,
+          child: Icon(icon),
+        ),
         title: Text(
           '$label  $sign${m.quantity} $unit',
           style: const TextStyle(fontWeight: FontWeight.w600),

@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
@@ -21,7 +21,12 @@ class ErrorBanner extends StatelessWidget {
           children: [
             const Icon(Icons.error_outline, color: AppColors.error),
             const SizedBox(width: 8),
-            Expanded(child: Text(message, style: const TextStyle(color: AppColors.error))),
+            Expanded(
+              child: Text(
+                message,
+                style: const TextStyle(color: AppColors.error),
+              ),
+            ),
           ],
         ),
       ),

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../models/day_total.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
 
 /// Bar chart of sales for the last 7 days, drawn with plain widgets (no chart package).
@@ -30,7 +29,7 @@ class WeeklySalesChart extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: Theme.of(context).colorScheme.outlineVariant,
             ),
@@ -85,9 +84,10 @@ class _Bar extends StatelessWidget {
     final barHeight = day.paisa == 0
         ? 3.0
         : 8 + ratio * (WeeklySalesChart._barAreaHeight - 8);
+    final scheme = Theme.of(context).colorScheme;
     final color = isToday
-        ? AppColors.teal
-        : Theme.of(context).colorScheme.primary.withValues(alpha: 0.75);
+        ? scheme.primary
+        : scheme.secondary.withValues(alpha: 0.55);
     // Today is marked with a word as well as a colour
     final label = isToday ? 'Today' : weekdayShort(day.date);
     final sales = day.saleCount == 1 ? '1 sale' : '${day.saleCount} sales';

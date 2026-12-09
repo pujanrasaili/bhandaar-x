@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/workspace_intro.dart';
+
 import '../models/supplier.dart';
 import '../services/api_exception.dart';
 import '../services/supplier_service.dart';
@@ -94,6 +96,12 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              WorkspaceIntro(
+                icon: Icons.local_shipping_outlined,
+                title: _isEdit ? 'Update supplier' : 'New supplier',
+                subtitle: 'Keep supplier details together with purchase and payment records.',
+              ),
+              const SizedBox(height: 20),
               if (_error != null) ...[
                 ErrorBanner(message: _error!),
                 const SizedBox(height: 16),
@@ -102,7 +110,10 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                 controller: _name,
                 enabled: !_saving,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Supplier name'),
+                decoration: const InputDecoration(
+                  labelText: 'Supplier name',
+                  prefixIcon: Icon(Icons.business_outlined),
+                ),
                 validator: (v) {
                   final t = v?.trim() ?? '';
                   if (t.isEmpty) return 'Enter a supplier name';
@@ -117,6 +128,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
                   labelText: 'Phone number (optional)',
+                  prefixIcon: Icon(Icons.phone_outlined),
                 ),
                 validator: (v) => (v ?? '').trim().length > 20
                     ? 'Phone number is too long'
@@ -129,6 +141,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                 textCapitalization: TextCapitalization.words,
                 decoration: const InputDecoration(
                   labelText: 'Address (optional)',
+                  prefixIcon: Icon(Icons.location_on_outlined),
                 ),
                 validator: (v) => (v ?? '').trim().length > 200
                     ? 'Address is too long'

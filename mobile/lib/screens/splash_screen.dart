@@ -1,4 +1,6 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
+import '../widgets/brand_hero.dart';
 
 import '../app_routes.dart';
 import '../services/api_exception.dart';
@@ -25,7 +27,9 @@ class _SplashScreenState extends State<SplashScreen> {
     try {
       final user = await AuthService().restoreSession();
       if (user != null) {
-        route = user.isAdmin ? AppRoutes.adminDashboard : AppRoutes.staffDashboard;
+        route = user.isAdmin
+            ? AppRoutes.adminDashboard
+            : AppRoutes.staffDashboard;
       }
     } on ApiException {
       // Server unreachable: fall back to the login screen
@@ -42,8 +46,13 @@ class _SplashScreenState extends State<SplashScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('BhandaarX',
-                style: TextStyle(color: Colors.white, fontSize: 32, fontWeight: FontWeight.bold)),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 24),
+              child: BrandHero(
+                title: 'BhandaarX',
+                subtitle: 'Opening your business workspace',
+              ),
+            ),
             SizedBox(height: 24),
             CircularProgressIndicator(color: AppColors.teal),
           ],

@@ -2,6 +2,8 @@ import '../services/theme_service.dart';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/workspace_intro.dart';
+
 import '../services/session.dart';
 import 'change_password_screen.dart';
 
@@ -15,15 +17,18 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          MediaQuery.paddingOf(context).bottom + 20,
+        ),
         children: [
-          Card(
-            child: ListTile(
-              leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-              title: Text(user?.fullName ?? 'Account'),
-              subtitle: Text(user?.username ?? ''),
-              trailing: Text(user?.isAdmin == true ? 'Owner' : 'Staff'),
-            ),
+          WorkspaceIntro(
+            icon: Icons.account_circle_outlined,
+            title: user?.fullName ?? 'Account',
+            subtitle:
+                '${user?.username ?? ''} · ${user?.isAdmin == true ? 'Business owner' : 'Staff account'}',
           ),
           const SizedBox(height: 24),
           Text('Appearance', style: Theme.of(context).textTheme.titleMedium),

@@ -1,4 +1,7 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
+import '../widgets/transaction_panel.dart';
+
 import 'package:flutter/services.dart';
 import 'package:uuid/uuid.dart';
 
@@ -25,6 +28,8 @@ class _PaySupplierScreenState extends State<PaySupplierScreen> {
 
   String _method = 'CASH';
   bool _saving = false;
+  bool _awaitingConfirmation = false;
+  bool get _locked => _saving || _awaitingConfirmation;
   String? _error;
   String? _requestId;
   String? _lastSignature;
@@ -43,11 +48,14 @@ class _PaySupplierScreenState extends State<PaySupplierScreen> {
     final paisa = parsePaisa(v ?? '');
     if (paisa == null) return 'Enter an amount, for example 500 or 500.50';
     if (paisa <= 0) return 'Amount must be more than zero';
-    if (paisa > _duePaisa) return 'More than the amount due (${formatRs(_duePaisa / 100)})';
+    if (paisa > _duePaisa) {
+      return 'More than the amount due (${formatRs(_duePaisa / 100)})';
+    }
     return null;
   }
 
   Future<void> _submit() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
@@ -82,79 +90,152 @@ class _PaySupplierScreenState extends State<PaySupplierScreen> {
       setState(() {
         _error = e.message;
         _saving = false;
+        _awaitingConfirmation =
+            _awaitingConfirmation || e.status == null || (e.status ?? 0) >= 500;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _saving = false;
+        _awaitingConfirmation = true;
+        _error = 'The payment result could not be confirmed.';
       });
     }
+  }
+
+  Future<void> _leaveUnconfirmed() async {
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Leave unconfirmed payment?'),
+        content: const Text(
+          'Check supplier history before entering this payment again. Leaving does not undo any payment already recorded.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Stay'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Check history'),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) Navigator.pop(context);
   }
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Pay supplier')),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              if (_error != null) ...[ErrorBanner(message: _error!), const SizedBox(height: 16)],
-              Text(widget.supplier.name, style: text.titleLarge),
-              const SizedBox(height: 4),
-              Text('Amount due: ${formatRs(_duePaisa / 100)}', style: text.titleMedium),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _amount,
-                enabled: !_saving,
-                autovalidateMode: AutovalidateMode.onUserInteraction,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-                decoration: const InputDecoration(labelText: 'Amount paid (Rs.)'),
-                validator: _validateAmount,
-              ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton(
-                  onPressed: _saving
-                      ? null
-                      : () => setState(() => _amount.text = numText(_duePaisa / 100)),
-                  child: const Text('Pay the full amount due'),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text('Payment method', style: text.titleSmall),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final entry in paymentMethods.entries)
-                    ChoiceChip(
-                      label: Text(entry.value),
-                      selected: _method == entry.key,
-                      onSelected: _saving ? null : (_) => setState(() => _method = entry.key),
-                    ),
+    return PopScope(
+      canPop: !_locked,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Pay supplier'),
+          automaticallyImplyLeading: !_locked,
+        ),
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (_error != null) ...[
+                  ErrorBanner(message: _error!),
+                  const SizedBox(height: 16),
                 ],
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: _note,
-                enabled: !_saving,
-                maxLength: 200,
-                decoration: const InputDecoration(labelText: 'Note (optional)'),
-              ),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                onPressed: _saving ? null : _submit,
-                child: _saving
-                    ? const SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
-                      )
-                    : const Text('Record payment'),
-              ),
-            ],
+                TransactionPanel(
+                  inset: false,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(widget.supplier.name, style: text.titleLarge),
+                      const SizedBox(height: 12),
+                      TransactionAmountRow(
+                        label: 'Amount due',
+                        value: formatRs(_duePaisa / 100),
+                        emphasized: true,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                TextFormField(
+                  controller: _amount,
+                  enabled: !_locked,
+                  autovalidateMode: AutovalidateMode.onUserInteraction,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'Amount paid (Rs.)',
+                  ),
+                  validator: _validateAmount,
+                ),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: _locked
+                        ? null
+                        : () => setState(
+                            () => _amount.text = numText(_duePaisa / 100),
+                          ),
+                    child: const Text('Pay the full amount due'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text('Payment method', style: text.titleSmall),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final entry in paymentMethods.entries)
+                      PaymentMethodChip(
+                        method: entry.key,
+                        label: Text(entry.value),
+                        selected: _method == entry.key,
+                        onSelected: _locked
+                            ? null
+                            : (_) => setState(() => _method = entry.key),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                TextFormField(
+                  controller: _note,
+                  enabled: !_locked,
+                  maxLength: 200,
+                  decoration: const InputDecoration(
+                    labelText: 'Note (optional)',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (_awaitingConfirmation) ...[
+                  const Text(
+                    'Payment status unknown. Reconnect and retry the same payment.',
+                  ),
+                  TextButton(
+                    onPressed: _saving ? null : _leaveUnconfirmed,
+                    child: const Text('Leave to check history'),
+                  ),
+                ],
+                TransactionAction(
+                  onPressed: _saving ? null : _submit,
+                  busy: _saving,
+                  label: _awaitingConfirmation
+                      ? 'Retry same payment'
+                      : 'Record payment',
+                  icon: Icons.payments_outlined,
+                ),
+              ],
+            ),
           ),
         ),
       ),

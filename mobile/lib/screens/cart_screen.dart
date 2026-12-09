@@ -10,6 +10,7 @@ import '../utils/format.dart';
 import '../widgets/error_banner.dart';
 import '../widgets/message_view.dart';
 import '../widgets/quantity_dialog.dart';
+import '../widgets/transaction_panel.dart';
 import 'customers_screen.dart';
 
 class CartScreen extends StatefulWidget {
@@ -33,6 +34,8 @@ class _CartScreenState extends State<CartScreen> {
   );
 
   bool _saving = false;
+  bool _awaitingConfirmation = false;
+  bool get _locked => _saving || _awaitingConfirmation;
   String? _error;
 
   @override
@@ -173,37 +176,53 @@ class _CartScreenState extends State<CartScreen> {
       }
 
       setState(() {
-        _error = e.status == null || (e.status ?? 0) >= 500
-            ? '${e.message} Retry without changing the sale to avoid recording it twice.'
-            : e.message;
+        _awaitingConfirmation =
+            _awaitingConfirmation || e.status == null || (e.status ?? 0) >= 500;
+        _error = e.message;
         _saving = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _awaitingConfirmation = true;
+        _saving = false;
+        _error = 'The sale result could not be confirmed.';
       });
     }
   }
 
-  Widget _amountRow(String label, String value, {bool emphasized = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
-              ),
-            ),
+  Future<void> _leaveUnconfirmed() async {
+    if (_saving || !_awaitingConfirmation) return;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Leave unconfirmed sale?'),
+        content: const Text(
+          'This clears the on-screen cart, not any sale already recorded. Check Sales history and confirm the outcome before entering the goods again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Stay'),
           ),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: emphasized ? 22 : 14,
-              fontWeight: emphasized ? FontWeight.bold : FontWeight.normal,
-              color: emphasized ? Theme.of(context).colorScheme.primary : null,
-            ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Leave and check'),
           ),
         ],
       ),
+    );
+    if (leave != true || !mounted) return;
+    widget.cart.clear();
+    DataSignals.notifyProductsChanged();
+    Navigator.pop(context);
+  }
+
+  Widget _amountRow(String label, String value, {bool emphasized = false}) {
+    return TransactionAmountRow(
+      label: label,
+      value: value,
+      emphasized: emphasized,
     );
   }
 
@@ -212,11 +231,11 @@ class _CartScreenState extends State<CartScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return PopScope(
-      canPop: !_saving,
+      canPop: !_locked,
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Review sale'),
-          automaticallyImplyLeading: !_saving,
+          automaticallyImplyLeading: !_locked,
         ),
         body: SafeArea(
           child: ListenableBuilder(
@@ -272,7 +291,7 @@ class _CartScreenState extends State<CartScreen> {
                                     children: [
                                       IconButton(
                                         tooltip: 'Remove one',
-                                        onPressed: _saving
+                                        onPressed: _locked
                                             ? null
                                             : () => cart.setQuantity(
                                                 line.product.id,
@@ -283,7 +302,7 @@ class _CartScreenState extends State<CartScreen> {
                                         ),
                                       ),
                                       OutlinedButton(
-                                        onPressed: _saving
+                                        onPressed: _locked
                                             ? null
                                             : () => _editQuantity(line),
                                         child: Text(
@@ -296,7 +315,7 @@ class _CartScreenState extends State<CartScreen> {
                                       IconButton(
                                         tooltip: 'Add one',
                                         onPressed:
-                                            _saving ||
+                                            _locked ||
                                                 line.quantity >=
                                                     line.product.stockQty ||
                                                 line.quantity >= 1000000
@@ -345,12 +364,12 @@ class _CartScreenState extends State<CartScreen> {
                                   : cart.customer!.phone ??
                                         'Registered customer',
                             ),
-                            onTap: _saving ? null : _selectCustomer,
+                            onTap: _locked ? null : _selectCustomer,
                             trailing: cart.customer == null
                                 ? const Icon(Icons.chevron_right)
                                 : IconButton(
                                     tooltip: 'Use walk-in customer',
-                                    onPressed: _saving
+                                    onPressed: _locked
                                         ? null
                                         : () => cart.setCustomer(null),
                                     icon: const Icon(Icons.close),
@@ -375,14 +394,14 @@ class _CartScreenState extends State<CartScreen> {
                             ),
                           ],
                           selected: {_percentageMode},
-                          onSelectionChanged: _saving
+                          onSelectionChanged: _locked
                               ? null
                               : (values) => _setDiscountMode(values.first),
                         ),
                         const SizedBox(height: 12),
                         TextField(
                           controller: _discount,
-                          enabled: !_saving,
+                          enabled: !_locked,
                           maxLength: 11,
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
@@ -409,7 +428,7 @@ class _CartScreenState extends State<CartScreen> {
                                 ChoiceChip(
                                   label: Text('$percent%'),
                                   selected: _enteredDiscount == percent * 100,
-                                  onSelected: _saving
+                                  onSelected: _locked
                                       ? null
                                       : (_) {
                                           _discount.text = '$percent';
@@ -431,10 +450,11 @@ class _CartScreenState extends State<CartScreen> {
                             runSpacing: 8,
                             children: [
                               for (final entry in paymentMethods.entries)
-                                ChoiceChip(
+                                PaymentMethodChip(
+                                  method: entry.key,
                                   label: Text(entry.value),
                                   selected: cart.paymentMethod == entry.key,
-                                  onSelected: _saving
+                                  onSelected: _locked
                                       ? null
                                       : (_) {
                                           cart.setPaymentMethod(entry.key);
@@ -455,52 +475,52 @@ class _CartScreenState extends State<CartScreen> {
                       ],
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: scheme.surface,
-                      border: Border(
-                        top: BorderSide(color: scheme.outlineVariant),
+                  if (MediaQuery.viewInsetsOf(context).bottom == 0 || _locked)
+                    TransactionPanel(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _amountRow('Subtotal', formatRs(cart.total)),
+                          _amountRow(
+                            _percentageMode
+                                ? 'Discount (${numText((cart.discountRateBps ?? 0) / 100)}%)'
+                                : 'Discount',
+                            valid ? '- ${formatRs(cart.discountAmount)}' : '--',
+                          ),
+                          const Divider(),
+                          _amountRow(
+                            'Total payable',
+                            valid ? formatRs(cart.payable) : '--',
+                            emphasized: true,
+                          ),
+                          if (_awaitingConfirmation) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              'Sale status unknown. Reconnect and retry the same sale.',
+                              style: TextStyle(color: scheme.error),
+                            ),
+                            TextButton(
+                              onPressed: _saving ? null : _leaveUnconfirmed,
+                              child: const Text('Leave to check history'),
+                            ),
+                          ],
+                          const SizedBox(height: 12),
+                          TransactionAction(
+                            onPressed:
+                                _saving ||
+                                    !valid ||
+                                    (cart.payablePaisa > 0 &&
+                                        cart.paymentMethod == null)
+                                ? null
+                                : _confirm,
+                            busy: _saving,
+                            label: _awaitingConfirmation
+                                ? 'Retry same sale'
+                                : 'Confirm sale',
+                          ),
+                        ],
                       ),
                     ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _amountRow('Subtotal', formatRs(cart.total)),
-                        _amountRow(
-                          _percentageMode
-                              ? 'Discount (${numText((cart.discountRateBps ?? 0) / 100)}%)'
-                              : 'Discount',
-                          valid ? '- ${formatRs(cart.discountAmount)}' : '--',
-                        ),
-                        const Divider(),
-                        _amountRow(
-                          'Total payable',
-                          valid ? formatRs(cart.payable) : '--',
-                          emphasized: true,
-                        ),
-                        const SizedBox(height: 12),
-                        ElevatedButton(
-                          onPressed:
-                              _saving ||
-                                  !valid ||
-                                  (cart.payablePaisa > 0 &&
-                                      cart.paymentMethod == null)
-                              ? null
-                              : _confirm,
-                          child: _saving
-                              ? const SizedBox(
-                                  height: 22,
-                                  width: 22,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
-                              : const Text('Confirm sale'),
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               );
             },

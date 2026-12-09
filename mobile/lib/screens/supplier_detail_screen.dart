@@ -4,7 +4,6 @@ import '../models/supplier.dart';
 import '../services/api_exception.dart';
 import '../services/purchase_service.dart';
 import '../services/supplier_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/message_view.dart';
 import 'pay_supplier_screen.dart';
@@ -65,7 +64,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
         builder: (_) => SupplierFormScreen(supplier: _supplier),
       ),
     );
-    if (changed == true) _load();
+    if (mounted && changed == true) _load();
   }
 
   Future<void> _recordPurchase() async {
@@ -75,8 +74,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
         builder: (_) => RecordPurchaseScreen(supplier: _supplier),
       ),
     );
-    if (result == null || !mounted) return;
+    if (!mounted) return;
     _load();
+    if (result == null) return;
     _toast(
       result.duplicate
           ? 'This purchase was already recorded.'
@@ -89,8 +89,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
       context,
       MaterialPageRoute(builder: (_) => PaySupplierScreen(supplier: _supplier)),
     );
-    if (duplicate == null || !mounted) return;
+    if (!mounted) return;
     _load();
+    if (duplicate == null) return;
     _toast(
       duplicate ? 'This payment was already recorded.' : 'Payment recorded.',
     );
@@ -133,11 +134,22 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        if (_error != null)
+          ListTile(
+            leading: Icon(
+              Icons.warning_amber_rounded,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            title: Text(_error!),
+            subtitle: const Text('The balance shown may be out of date.'),
+            trailing: TextButton(onPressed: _load, child: const Text('Retry')),
+          ),
+        if (_loading) const LinearProgressIndicator(minHeight: 2),
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: Theme.of(context).colorScheme.outlineVariant,
             ),
@@ -155,7 +167,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
                 style: TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
-                  color: owes ? AppColors.error : AppColors.teal,
+                  color: owes
+                      ? Theme.of(context).colorScheme.error
+                      : Theme.of(context).colorScheme.primary,
                 ),
               ),
               if (s.phone != null && s.phone!.isNotEmpty) ...[
@@ -172,7 +186,7 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
           children: [
             Expanded(
               child: FilledButton.icon(
-                onPressed: _recordPurchase,
+                onPressed: _loading || _error != null ? null : _recordPurchase,
                 icon: const Icon(Icons.add_shopping_cart),
                 label: const Text('Record purchase'),
               ),
@@ -180,7 +194,9 @@ class _SupplierDetailScreenState extends State<SupplierDetailScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: owes ? _pay : null, // nothing to pay when settled
+                onPressed: owes && !_loading && _error == null
+                    ? _pay
+                    : null, // nothing to pay when settled
                 icon: const Icon(Icons.payments_outlined),
                 label: const Text('Pay supplier'),
               ),
@@ -230,7 +246,7 @@ class _LedgerTile extends StatelessWidget {
       elevation: 0,
       color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: ListTile(
