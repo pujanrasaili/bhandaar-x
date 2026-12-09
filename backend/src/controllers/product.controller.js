@@ -19,7 +19,10 @@ function toProductDto(p, role) {
     createdAt: p.createdAt,
     updatedAt: p.updatedAt,
   };
-  if (role === 'ADMIN') dto.costPrice = Number(p.costPrice);
+  if (role === 'ADMIN') {
+    dto.costPrice = Number(p.costPrice);
+    dto.preferredSupplierId = p.preferredSupplierId ?? null;
+  }
   return dto;
 }
 
@@ -41,6 +44,22 @@ function uploadSignature(req, res, next) {
     res.status(200).json({ cloudName, apiKey, timestamp, folder, signature });
   } catch (err) {
     next(err);
+  }
+}
+
+async function validatePreferredSupplier(db, shopId, supplierId) {
+  if (supplierId === undefined || supplierId === null) return;
+
+  const supplier = await db.supplier.findFirst({
+    where: {
+      id: supplierId,
+      shopId,
+    },
+    select: { id: true },
+  });
+
+  if (!supplier) {
+    throw new HttpError(404, 'Supplier not found');
   }
 }
 
@@ -106,6 +125,11 @@ async function create(req, res, next) {
     const { shopId, id: userId } = req.user;
 
     const product = await prisma.$transaction(async (tx) => {
+      await validatePreferredSupplier(
+        tx,
+        shopId,
+        d.preferredSupplierId
+      );
       const created = await tx.product.create({
         data: {
           shopId,
@@ -113,6 +137,7 @@ async function create(req, res, next) {
           sku: d.sku || null,
           unit: d.unit ?? 'pcs',
           imageUrl: d.imageUrl ?? null,
+          preferredSupplierId: d.preferredSupplierId ?? null,
           costPrice: d.costPrice ?? 0,
           sellingPrice: d.sellingPrice ?? 0,
           stockQty: d.openingStock ?? 0,
@@ -148,6 +173,12 @@ async function update(req, res, next) {
     await findOwnProduct(req);
     const d = req.body;
 
+    await validatePreferredSupplier(
+      prisma,
+      req.user.shopId,
+      d.preferredSupplierId
+    );
+
     const product = await prisma.product.update({
       where: { id: req.params.id },
       data: {
@@ -155,6 +186,7 @@ async function update(req, res, next) {
         sku: d.sku === undefined ? undefined : d.sku || null,
         unit: d.unit,
         imageUrl: d.imageUrl,
+        preferredSupplierId: d.preferredSupplierId,
         costPrice: d.costPrice,
         sellingPrice: d.sellingPrice,
         lowStockAlert: d.lowStockAlert,

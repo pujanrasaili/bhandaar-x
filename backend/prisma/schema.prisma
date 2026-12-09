@@ -69,36 +69,39 @@ model User {
 }
 
 model Supplier {
-  id        String            @id @default(uuid())
-  shopId    String            @map("shop_id")
-  shop      Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  name      String
-  phone     String?
-  address   String?
-  createdAt DateTime          @default(now())
-  updatedAt DateTime          @updatedAt
-  purchases Purchase[]
-  payments  SupplierPayment[]
+  preferredProducts Product[]         @relation("PreferredSupplier")
+  id                String            @id @default(uuid())
+  shopId            String            @map("shop_id")
+  shop              Shop              @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name              String
+  phone             String?
+  address           String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  purchases         Purchase[]
+  payments          SupplierPayment[]
 }
 
 model Product {
-  id             String          @id @default(uuid())
-  shopId         String          @map("shop_id")
-  shop           Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
-  name           String
-  sku            String?
-  unit           String          @default("pcs")
-  imageUrl       String?         @map("image_url")
-  costPrice      Decimal         @default(0) @map("cost_price") @db.Decimal(10, 2)
-  sellingPrice   Decimal         @default(0) @map("selling_price") @db.Decimal(10, 2)
-  stockQty       Int             @default(0) @map("stock_qty")
-  lowStockAlert  Int             @default(5) @map("low_stock_alert")
-  isActive       Boolean         @default(true) @map("is_active")
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  stockMovements StockMovement[]
-  purchaseItems  PurchaseItem[]
-  saleItems      SaleItem[]
+  preferredSupplierId String?         @map("preferred_supplier_id")
+  preferredSupplier   Supplier?       @relation("PreferredSupplier", fields: [preferredSupplierId], references: [id], onDelete: Restrict)
+  id                  String          @id @default(uuid())
+  shopId              String          @map("shop_id")
+  shop                Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name                String
+  sku                 String?
+  unit                String          @default("pcs")
+  imageUrl            String?         @map("image_url")
+  costPrice           Decimal         @default(0) @map("cost_price") @db.Decimal(10, 2)
+  sellingPrice        Decimal         @default(0) @map("selling_price") @db.Decimal(10, 2)
+  stockQty            Int             @default(0) @map("stock_qty")
+  lowStockAlert       Int             @default(5) @map("low_stock_alert")
+  isActive            Boolean         @default(true) @map("is_active")
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  stockMovements      StockMovement[]
+  purchaseItems       PurchaseItem[]
+  saleItems           SaleItem[]
 
   @@unique([shopId, sku])
   @@index([shopId, name])
@@ -127,6 +130,7 @@ model StockMovement {
 }
 
 model Purchase {
+  paymentMethod   String?         @map("payment_method")
   id              String          @id @default(uuid())
   shopId          String          @map("shop_id")
   shop            Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)

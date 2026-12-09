@@ -1,4 +1,4 @@
-﻿const { z } = require('zod');
+const { z } = require('zod');
 
 const money = (min) =>
   z
@@ -12,6 +12,13 @@ const createPurchaseSchema = z
     clientRequestId: z.string().trim().min(8).max(100),
     supplierId: z.string().min(1).max(100),
     paidAmount: money(0).optional(),
+    paymentMethod: z.enum([
+      'CASH',
+      'BANK_TRANSFER',
+      'ESEWA',
+      'KHALTI',
+      'OTHER',
+    ]).optional(),
     items: z
       .array(
         z.object({

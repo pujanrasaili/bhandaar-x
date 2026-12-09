@@ -1,4 +1,4 @@
-﻿const prisma = require('../config/db');
+const prisma = require('../config/db');
 const HttpError = require('../utils/httpError');
 const { toPaisa } = require('../utils/money');
 const { balancesFor, lockSupplier } = require('../utils/balances');
@@ -85,6 +85,7 @@ async function getOne(req, res, next) {
         date: p.createdAt,
         amount: Number(p.totalAmount),
         paidNow: Number(p.paidAmount),
+        method: p.paymentMethod ?? null,
       })),
       ...payments.map((p) => ({
         type: 'PAYMENT',
