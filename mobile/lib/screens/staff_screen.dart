@@ -107,6 +107,7 @@ class _StaffScreenState extends State<StaffScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Staff accounts')),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: _add,
         icon: const Icon(Icons.person_add_alt_1),
         label: const Text('Add staff'),

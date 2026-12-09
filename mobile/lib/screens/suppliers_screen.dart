@@ -99,6 +99,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
         MediaQuery.paddingOf(context).bottom,
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: _openForm,
         icon: const Icon(Icons.person_add_outlined),
         label: const Text('Add supplier'),

@@ -156,6 +156,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
         widget.embedded ? MediaQuery.paddingOf(context).bottom : 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: null,
         onPressed: _addCustomer,
         icon: const Icon(Icons.person_add_outlined),
         label: const Text('Add customer'),
