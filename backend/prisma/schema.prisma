@@ -19,6 +19,7 @@ enum MovementType {
 }
 
 model Shop {
+  customers        Customer[]
   id               String            @id @default(uuid())
   name             String
   address          String?
@@ -32,6 +33,21 @@ model Shop {
   purchases        Purchase[]
   sales            Sale[]
   supplierPayments SupplierPayment[]
+}
+
+model Customer {
+  id        String   @id @default(uuid())
+  shopId    String   @map("shop_id")
+  shop      Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String?
+  address   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sales     Sale[]
+
+  @@index([shopId, name])
+  @@index([shopId, phone])
 }
 
 model User {
@@ -72,7 +88,7 @@ model Product {
   name           String
   sku            String?
   unit           String          @default("pcs")
-  imageUrl      String?         @map("image_url")
+  imageUrl       String?         @map("image_url")
   costPrice      Decimal         @default(0) @map("cost_price") @db.Decimal(10, 2)
   sellingPrice   Decimal         @default(0) @map("selling_price") @db.Decimal(10, 2)
   stockQty       Int             @default(0) @map("stock_qty")
@@ -140,6 +156,9 @@ model PurchaseItem {
 }
 
 model Sale {
+  customerId      String?         @map("customer_id")
+  customerRecord  Customer?       @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  discountAmount  Decimal         @default(0) @map("discount_amount") @db.Decimal(10, 2)
   id              String          @id @default(uuid())
   shopId          String          @map("shop_id")
   shop            Shop            @relation(fields: [shopId], references: [id], onDelete: Cascade)
@@ -183,4 +202,3 @@ model SupplierPayment {
 
   @@unique([shopId, clientRequestId])
 }
-
