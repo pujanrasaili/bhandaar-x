@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/workspace_intro.dart';
+
 import '../app_routes.dart';
 import '../services/auth_service.dart';
 import '../services/api_exception.dart';
@@ -83,17 +85,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.lock_reset_outlined,
-                    size: 56,
-                    color: Theme.of(context).colorScheme.primary,
+                  const WorkspaceIntro(
+                    icon: Icons.lock_reset_outlined,
+                    title: 'Account security',
+                    subtitle: 'Choose a new password to protect your account. You will need to sign in again.',
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    'Update your password to keep your account secure.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
                   if (_errorMessage != null) ...[
                     ErrorBanner(message: _errorMessage!),
                     const SizedBox(height: 16),

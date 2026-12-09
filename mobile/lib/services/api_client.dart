@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -21,14 +21,21 @@ class ApiClient {
   void Function()? onUnauthorized;
 
   Future<String?> getToken() => _storage.read(key: _tokenKey);
-  Future<void> saveToken(String token) => _storage.write(key: _tokenKey, value: token);
+  Future<void> saveToken(String token) =>
+      _storage.write(key: _tokenKey, value: token);
   Future<void> clearToken() => _storage.delete(key: _tokenKey);
 
-  Future<dynamic> get(String path, {Map<String, String>? query, bool redirectOn401 = true}) =>
-      _send('GET', path, query: query, redirectOn401: redirectOn401);
+  Future<dynamic> get(
+    String path, {
+    Map<String, String>? query,
+    bool redirectOn401 = true,
+  }) => _send('GET', path, query: query, redirectOn401: redirectOn401);
 
-  Future<dynamic> post(String path, Map<String, dynamic> body, {bool auth = true}) =>
-      _send('POST', path, body: body, auth: auth);
+  Future<dynamic> post(
+    String path,
+    Map<String, dynamic> body, {
+    bool auth = true,
+  }) => _send('POST', path, body: body, auth: auth);
 
   Future<dynamic> patch(String path, Map<String, dynamic> body) =>
       _send('PATCH', path, body: body);
@@ -43,7 +50,8 @@ class ApiClient {
     bool auth = true,
     bool redirectOn401 = true,
   }) async {
-    final uri = Uri.parse('${ApiConfig.baseUrl}$path').replace(queryParameters: query);
+    final uri = Uri.parse('${ApiConfig.baseUrl}$path')
+        .replace(queryParameters: query);
     final headers = {'Content-Type': 'application/json'};
     if (auth) {
       final token = await getToken();
@@ -58,22 +66,35 @@ class ApiClient {
         'PATCH' => http.patch(uri, headers: headers, body: encoded),
         'DELETE' => http.delete(uri, headers: headers),
         _ => throw ArgumentError('Unsupported method $method'),
-      }
-          .timeout(const Duration(seconds: 15));
+      }.timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 204) return null;
       final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
 
-      if (response.statusCode >= 200 && response.statusCode < 300) return decoded;
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        return decoded;
+      }
 
       if (response.statusCode == 401 && auth) {
         await clearToken();
         if (redirectOn401) onUnauthorized?.call();
-        throw const ApiException('Your session has expired. Please sign in again.', status: 401);
+        throw const ApiException(
+          'Your session has expired. Please sign in again.',
+          status: 401,
+        );
       }
-      throw ApiException(_messageFrom(decoded, response.statusCode), status: response.statusCode);
+      throw ApiException(
+        _messageFrom(decoded, response.statusCode),
+        status: response.statusCode,
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        'Connection interrupted. Check your connection.',
+      );
     } on SocketException {
-      throw const ApiException('Cannot reach the server. Check your connection.');
+      throw const ApiException(
+        'Cannot reach the server. Check your connection.',
+      );
     } on TimeoutException {
       throw const ApiException('The server took too long to respond.');
     } on FormatException {
@@ -85,7 +106,8 @@ class ApiClient {
     if (decoded is Map) {
       final details = decoded['details'];
       if (details is List && details.isNotEmpty && details.first is Map) {
-        return (details.first as Map)['message']?.toString() ?? 'Please check what you entered.';
+        return (details.first as Map)['message']?.toString() ??
+            'Please check what you entered.';
       }
       if (decoded['error'] != null) return decoded['error'].toString();
     }

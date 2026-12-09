@@ -9,6 +9,7 @@ import '../services/data_signals.dart';
 import '../services/purchase_service.dart';
 import '../utils/format.dart';
 import '../widgets/error_banner.dart';
+import '../widgets/transaction_panel.dart';
 import 'product_picker_screen.dart';
 import 'product_form_screen.dart';
 
@@ -68,6 +69,8 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
   String? _paymentMethod;
 
   bool _saving = false;
+  bool _awaitingConfirmation = false;
+  bool get _locked => _saving || _awaitingConfirmation;
   String? _error;
   String? _requestId;
   String? _lastSignature;
@@ -208,10 +211,45 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
+        _awaitingConfirmation =
+            _awaitingConfirmation || e.status == null || (e.status ?? 0) >= 500;
         _error = e.message;
         _saving = false;
       });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _awaitingConfirmation = true;
+        _saving = false;
+        _error = 'The purchase result could not be confirmed.';
+      });
     }
+  }
+
+  Future<void> _leaveUnconfirmed() async {
+    if (_saving || !_awaitingConfirmation) return;
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Leave unconfirmed purchase?'),
+        content: const Text(
+          'This discards the on-screen purchase draft, not any transaction already recorded. Check supplier history and stock before entering it again.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Stay'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Leave and check'),
+          ),
+        ],
+      ),
+    );
+    if (leave != true || !mounted) return;
+    DataSignals.notifyProductsChanged();
+    Navigator.pop(context);
   }
 
   Widget _lineCard(int index) {
@@ -246,7 +284,7 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
                 IconButton(
                   tooltip: 'Remove',
                   icon: const Icon(Icons.delete_outline),
-                  onPressed: _saving ? null : () => _removeLine(index),
+                  onPressed: _locked ? null : () => _removeLine(index),
                 ),
               ],
             ),
@@ -263,7 +301,7 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
                   Expanded(
                     child: TextFormField(
                       controller: line.quantity,
-                      enabled: !_saving,
+                      enabled: !_locked,
                       autovalidateMode: AutovalidateMode.onUserInteraction,
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
@@ -277,7 +315,7 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
                     flex: 2,
                     child: TextFormField(
                       controller: line.unitCost,
-                      enabled: !_saving,
+                      enabled: !_locked,
                       autovalidateMode: AutovalidateMode.onUserInteraction,
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
@@ -317,172 +355,209 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
     final text = Theme.of(context).textTheme;
     final duePaisa = _totalPaisa > _paidPaisa ? _totalPaisa - _paidPaisa : 0;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Record purchase')),
-      body: SafeArea(
-        child: Form(
-          key: _formKey,
-          // Column inside a scroll view builds every field, so all of them are validated
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_error != null) ...[
-                  ErrorBanner(message: _error!),
-                  const SizedBox(height: 12),
-                ],
-                Text(
-                  'Supplier: ${widget.supplier.name}',
-                  style: text.titleMedium,
-                ),
-                const SizedBox(height: 12),
-                for (var i = 0; i < _lines.length; i++) _lineCard(i),
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : _addProduct,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Select existing product'),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : _addNewProduct,
-                  icon: const Icon(Icons.add_box_outlined),
-                  label: const Text('Create new product'),
-                ),
-                const SizedBox(height: 24),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Total', style: TextStyle(fontSize: 16)),
-                    Text(
-                      formatRs(_totalPaisa / 100),
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
+    return PopScope(
+      canPop: !_locked,
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Record purchase'),
+          automaticallyImplyLeading: !_locked,
+        ),
+        body: SafeArea(
+          child: Form(
+            key: _formKey,
+            // Column inside a scroll view builds every field, so all of them are validated
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (_error != null) ...[
+                    ErrorBanner(message: _error!),
+                    const SizedBox(height: 12),
                   ],
-                ),
-                const SizedBox(height: 12),
-                Text('Payment status', style: text.titleMedium),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final status in _PaymentStatus.values)
-                      ChoiceChip(
-                        label: Text(switch (status) {
-                          _PaymentStatus.full => 'Fully paid',
-                          _PaymentStatus.partial => 'Partially paid',
-                          _PaymentStatus.unpaid => 'Unpaid / Credit',
-                        }),
-                        selected: _paymentStatus == status,
-                        onSelected: _saving
-                            ? null
-                            : (_) => _changePaymentStatus(status),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (_paymentStatus == _PaymentStatus.partial)
-                  TextFormField(
-                    controller: _paid,
-                    enabled: !_saving,
-                    autovalidateMode: AutovalidateMode.onUserInteraction,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    inputFormatters: [
-                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
-                    ],
-                    decoration: const InputDecoration(
-                      labelText: 'Paid now (Rs.)',
-                      helperText: 'Enter the amount paid today',
-                    ),
-                    validator: (value) {
-                      final amount = parsePaisa(value ?? '');
-
-                      if (amount == null || amount <= 0) {
-                        return 'Enter an amount above zero';
-                      }
-
-                      if (amount >= _totalPaisa) {
-                        return 'Must be less than the total';
-                      }
-
-                      return null;
-                    },
-                    onChanged: (_) => setState(() {}),
-                  )
-                else
                   Text(
-                    'Paid now: ${formatRs(_paidPaisa / 100)}',
+                    'Supplier: ${widget.supplier.name}',
                     style: text.titleMedium,
                   ),
-                if (_paidPaisa > 0) ...[
-                  const SizedBox(height: 20),
-                  Text('Payment method', style: text.titleMedium),
+                  const SizedBox(height: 12),
+                  for (var i = 0; i < _lines.length; i++) _lineCard(i),
+                  OutlinedButton.icon(
+                    onPressed: _locked ? null : _addProduct,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Select existing product'),
+                  ),
                   const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: _locked ? null : _addNewProduct,
+                    icon: const Icon(Icons.add_box_outlined),
+                    label: const Text('Create new product'),
+                  ),
+                  const SizedBox(height: 24),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Total', style: TextStyle(fontSize: 16)),
+                      Text(
+                        formatRs(_totalPaisa / 100),
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  Text('Payment status', style: text.titleMedium),
+                  const SizedBox(height: 10),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      for (final method in paymentMethods.entries)
+                      for (final status in _PaymentStatus.values)
                         ChoiceChip(
-                          label: Text(method.value),
-                          selected: _paymentMethod == method.key,
-                          onSelected: _saving
+                          label: Text(switch (status) {
+                            _PaymentStatus.full => 'Fully paid',
+                            _PaymentStatus.partial => 'Partially paid',
+                            _PaymentStatus.unpaid => 'Unpaid / Credit',
+                          }),
+                          selected: _paymentStatus == status,
+                          onSelected: _locked
                               ? null
-                              : (_) {
-                                  setState(() {
-                                    _paymentMethod = method.key;
-                                    _error = null;
-                                  });
-                                },
+                              : (_) => _changePaymentStatus(status),
                         ),
                     ],
                   ),
-                  if (_paymentMethod == null)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text('Select how the supplier was paid.'),
+                  const SizedBox(height: 16),
+                  if (_paymentStatus == _PaymentStatus.partial)
+                    TextFormField(
+                      controller: _paid,
+                      enabled: !_locked,
+                      autovalidateMode: AutovalidateMode.onUserInteraction,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                      ],
+                      decoration: const InputDecoration(
+                        labelText: 'Paid now (Rs.)',
+                        helperText: 'Enter the amount paid today',
+                      ),
+                      validator: (value) {
+                        final amount = parsePaisa(value ?? '');
+
+                        if (amount == null || amount <= 0) {
+                          return 'Enter an amount above zero';
+                        }
+
+                        if (amount >= _totalPaisa) {
+                          return 'Must be less than the total';
+                        }
+
+                        return null;
+                      },
+                      onChanged: (_) => setState(() {}),
+                    )
+                  else
+                    Text(
+                      'Paid now: ${formatRs(_paidPaisa / 100)}',
+                      style: text.titleMedium,
                     ),
-                ],
-                const SizedBox(height: 16),
-                const Divider(),
-                const SizedBox(height: 8),
-                Text(
-                  'Still due to supplier: ${formatRs(duePaisa / 100)}',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Stock goes up when you confirm. The cost you enter becomes the '
-                  "product's new cost price, so profit uses your latest cost.",
-                  style: text.bodySmall,
-                ),
-                const SizedBox(height: 16),
-                ElevatedButton(
-                  onPressed:
-                      _saving ||
-                          _lines.isEmpty ||
-                          (_paidPaisa > 0 && _paymentMethod == null)
-                      ? null
-                      : _submit,
-                  child: _saving
-                      ? const SizedBox(
-                          height: 22,
-                          width: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
+                  if (_paidPaisa > 0) ...[
+                    const SizedBox(height: 20),
+                    Text('Payment method', style: text.titleMedium),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final method in paymentMethods.entries)
+                          PaymentMethodChip(
+                            method: method.key,
+                            label: Text(method.value),
+                            selected: _paymentMethod == method.key,
+                            onSelected: _locked
+                                ? null
+                                : (_) {
+                                    setState(() {
+                                      _paymentMethod = method.key;
+                                      _error = null;
+                                    });
+                                  },
                           ),
-                        )
-                      : const Text('Confirm purchase'),
-                ),
-              ],
+                      ],
+                    ),
+                    if (_paymentMethod == null)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text('Select how the supplier was paid.'),
+                      ),
+                  ],
+                  const SizedBox(height: 16),
+                  TransactionPanel(
+                    inset: false,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text('Purchase summary', style: text.titleMedium),
+                        const SizedBox(height: 8),
+                        TransactionAmountRow(
+                          label: 'Purchase total',
+                          value: formatRs(_totalPaisa / 100),
+                        ),
+                        TransactionAmountRow(
+                          label: 'Paid now',
+                          value: formatRs(_paidPaisa / 100),
+                        ),
+                        const Divider(),
+                        TransactionAmountRow(
+                          label: 'Still due to supplier',
+                          value: formatRs(duePaisa / 100),
+                          emphasized: true,
+                          amountColor: duePaisa > 0
+                              ? (Theme.of(context).brightness == Brightness.dark
+                                    ? const Color(0xFFFFCC80)
+                                    : const Color(0xFF92400E))
+                              : null,
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Stock goes up when you confirm. The cost you enter becomes the '
+                    "product's new cost price, so profit uses your latest cost.",
+                    style: text.bodySmall,
+                  ),
+                  if (_awaitingConfirmation) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      'Purchase status unknown. Reconnect and retry the same purchase. Do not record it again elsewhere.',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: _saving ? null : _leaveUnconfirmed,
+                      child: const Text('Leave to check history'),
+                    ),
+                  ],
+                  const SizedBox(height: 16),
+                  TransactionAction(
+                    onPressed:
+                        _saving ||
+                            _lines.isEmpty ||
+                            (_paidPaisa > 0 && _paymentMethod == null)
+                        ? null
+                        : _submit,
+                    busy: _saving,
+                    label: _awaitingConfirmation
+                        ? 'Retry same purchase'
+                        : 'Confirm purchase',
+                  ),
+                ],
+              ),
             ),
           ),
         ),

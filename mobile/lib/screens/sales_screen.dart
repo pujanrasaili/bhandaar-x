@@ -93,14 +93,24 @@ class _SalesScreenState extends State<SalesScreen> {
                 onSelected: (_) => _setFilter(false),
               ),
               const Spacer(),
-              if (!_loading && _error == null)
-                Text(
-                  '${_sales.length} sales · ${formatRs(totalPaisa / 100)}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
             ],
           ),
         ),
+        if (!_loading && _error == null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Card(
+              margin: EdgeInsets.zero,
+              child: ListTile(
+                title: Text(
+                  formatRs(totalPaisa / 100),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                subtitle: Text('${_sales.length} sales shown'),
+                leading: const Icon(Icons.receipt_long_outlined),
+              ),
+            ),
+          ),
         Expanded(child: _buildBody()),
       ],
     );
@@ -128,7 +138,12 @@ class _SalesScreenState extends State<SalesScreen> {
       onRefresh: _load,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          MediaQuery.paddingOf(context).bottom + 16,
+        ),
         itemCount: _sales.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) => _SaleCard(sale: _sales[i]),
@@ -152,7 +167,7 @@ class _SaleCard extends StatelessWidget {
       color: Theme.of(context).colorScheme.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: ExpansionTile(

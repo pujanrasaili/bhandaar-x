@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/brand_hero.dart';
+
 import '../app_routes.dart';
 import '../config/api_config.dart';
 import '../services/api_client.dart';
@@ -83,24 +85,17 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  GestureDetector(
+                  BrandHero(
+                    title: 'BhandaarX',
+                    subtitle: 'Sign in to manage your shop. Your stock, sales and business contacts in one workspace.',
                     onLongPress: _editServer,
-                    child: Text(
-                      'BhandaarX',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineLarge
-                          ?.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                    ),
                   ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    'Sign in to manage your shop',
-                    textAlign: TextAlign.center,
+                  const SizedBox(height: 24),
+                  Text(
+                    'Welcome back',
+                    style: Theme.of(context).textTheme.headlineSmall,
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 16),
                   if (_errorMessage != null) ...[
                     ErrorBanner(message: _errorMessage!),
                     const SizedBox(height: 16),

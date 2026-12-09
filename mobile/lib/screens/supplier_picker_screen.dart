@@ -182,7 +182,9 @@ class _SupplierPickerScreenState extends State<SupplierPickerScreen> {
               side: BorderSide(color: scheme.outlineVariant),
             ),
             child: ListTile(
-              leading: const Icon(Icons.local_shipping_outlined),
+              leading: const CircleAvatar(
+                child: Icon(Icons.local_shipping_outlined),
+              ),
               title: Text(supplier.name),
               subtitle: Text(supplier.phone ?? 'No phone number'),
               trailing: Icon(

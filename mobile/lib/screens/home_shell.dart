@@ -1,19 +1,19 @@
-import 'settings_screen.dart';
-import 'staff_screen.dart';
-
 import 'package:flutter/material.dart';
 
 import '../app_routes.dart';
 import '../services/auth_service.dart';
+import '../widgets/floating_navigation_bar.dart';
+import 'contacts_screen.dart';
 import 'dashboard_screen.dart';
 import 'products_screen.dart';
 import 'sales_screen.dart';
 import 'sell_screen.dart';
-import 'suppliers_screen.dart';
-import 'customers_screen.dart';
+import 'settings_screen.dart';
+import 'staff_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.isAdmin});
+
   final bool isAdmin;
 
   @override
@@ -22,6 +22,7 @@ class HomeShell extends StatefulWidget {
 
 class _TabItem {
   const _TabItem(this.label, this.icon, this.selectedIcon, this.page);
+
   final String label;
   final IconData icon;
   final IconData selectedIcon;
@@ -30,6 +31,7 @@ class _TabItem {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+  bool _showSuppliers = false;
 
   late final List<_TabItem> _tabs = [
     if (widget.isAdmin)
@@ -38,8 +40,10 @@ class _HomeShellState extends State<HomeShell> {
         Icons.dashboard_outlined,
         Icons.dashboard,
         DashboardScreen(
-          onGoodsIn: () => _selectTab('Suppliers'),
+          onGoodsIn: () => _openContacts(suppliers: true),
           onGoodsOut: () => _selectTab('Sell'),
+          onProducts: () => _selectTab('Products'),
+          onContacts: () => _openContacts(),
         ),
       ),
     const _TabItem(
@@ -60,159 +64,188 @@ class _HomeShellState extends State<HomeShell> {
       Icons.inventory_2,
       ProductsScreen(),
     ),
-    if (widget.isAdmin)
-      const _TabItem(
-        'Suppliers',
-        Icons.local_shipping_outlined,
-        Icons.local_shipping,
-        SuppliersScreen(),
-      ),
+    const _TabItem(
+      'Contacts',
+      Icons.people_outline,
+      Icons.people,
+      SizedBox.shrink(),
+    ),
   ];
 
   void _selectTab(String label) {
     final index = _tabs.indexWhere((tab) => tab.label == label);
 
-    if (index >= 0) {
-      setState(() => _index = index);
-    }
+    if (index < 0) return;
+
+    FocusScope.of(context).unfocus();
+    setState(() => _index = index);
+  }
+
+  void _openContacts({bool suppliers = false}) {
+    final index = _tabs.indexWhere((tab) => tab.label == 'Contacts');
+
+    if (index < 0) return;
+
+    FocusScope.of(context).unfocus();
+
+    setState(() {
+      _showSuppliers = widget.isAdmin && suppliers;
+      _index = index;
+    });
   }
 
   Future<void> _logout() async {
     await AuthService().logout();
+
     if (!mounted) return;
+
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (_) => false);
+  }
+
+  void _openPage(Widget page) {
+    Navigator.pop(context);
+
+    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  }
+
+  Widget _pageAt(int index) {
+    final tab = _tabs[index];
+
+    if (tab.label == 'Contacts') {
+      if (_index != index) {
+        return const SizedBox.shrink();
+      }
+
+      return ContactsScreen(
+        isAdmin: widget.isAdmin,
+        showSuppliers: _showSuppliers,
+        onSectionChanged: (value) {
+          FocusScope.of(context).unfocus();
+          setState(() => _showSuppliers = value);
+        },
+      );
+    }
+
+    return tab.page;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       appBar: AppBar(
-        title: Text(_tabs[_index].label),
-        actions: [
-          if (widget.isAdmin)
-            IconButton(
-              tooltip: 'Staff accounts',
-              icon: const Icon(Icons.manage_accounts_outlined),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const StaffScreen()),
-              ),
-            ),
-          IconButton(
-            tooltip: 'Log out',
-            icon: const Icon(Icons.logout),
-            onPressed: _logout,
-          ),
-        ],
-      ),
-      drawer: Drawer(
-        child: SafeArea(
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              DrawerHeader(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.storefront_outlined,
-                      size: 40,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'BhandaarX',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onPrimary,
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      widget.isAdmin ? 'Business Owner' : 'Staff Account',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              for (var i = 0; i < _tabs.length; i++)
-                ListTile(
-                  leading: Icon(_tabs[i].icon),
-                  title: Text(_tabs[i].label),
-                  selected: _index == i,
-                  onTap: () {
-                    setState(() => _index = i);
-                    Navigator.pop(context);
-                  },
-                ),
-              ListTile(
-                leading: const Icon(Icons.people_outline),
-                title: const Text('Customers'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const CustomersScreen()),
-                  );
-                },
-              ),
-              const Divider(),
-              if (widget.isAdmin)
-                ListTile(
-                  leading: const Icon(Icons.manage_accounts_outlined),
-                  title: const Text('Staff Accounts'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const StaffScreen()),
-                    );
-                  },
-                ),
-              ListTile(
-                leading: const Icon(Icons.settings_outlined),
-                title: const Text('Settings'),
-                onTap: () {
-                  Navigator.pop(context);
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.logout),
-                title: const Text('Log Out'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _logout();
-                },
-              ),
-            ],
-          ),
+        title: Text(
+          _tabs[_index].label == 'Home' ? 'BhandaarX' : _tabs[_index].label,
         ),
       ),
+      drawer: _buildDrawer(),
       body: IndexedStack(
         index: _index,
-        children: [for (final t in _tabs) t.page],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          for (final t in _tabs)
-            NavigationDestination(
-              icon: Icon(t.icon),
-              selectedIcon: Icon(t.selectedIcon),
-              label: t.label,
-            ),
+        children: [
+          for (var i = 0; i < _tabs.length; i++)
+            HeroMode(enabled: _index == i, child: _pageAt(i)),
         ],
+      ),
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : FloatingNavigationBar(
+              enableBlur: true,
+              selectedIndex: _index,
+              onDestinationSelected: (index) {
+                _selectTab(_tabs[index].label);
+              },
+              destinations: [
+                for (final tab in _tabs)
+                  NavigationDestination(
+                    icon: Icon(tab.icon),
+                    selectedIcon: Icon(tab.selectedIcon),
+                    label: tab.label,
+                  ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildDrawer() {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Drawer(
+      child: SafeArea(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(
+              decoration: const BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment(0.85, -0.75),
+                  radius: 1.35,
+                  colors: [
+                    Color(0xFF255B66),
+                    Color(0xFF16283E),
+                    Color(0xFF101828),
+                  ],
+                  stops: [0.0, 0.55, 1.0],
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(
+                    Icons.storefront_outlined,
+                    size: 34,
+                    color: Color(0xFF5EEAD4),
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'BhandaarX',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 25,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    widget.isAdmin ? 'Business Owner' : 'Staff Account',
+                    style: const TextStyle(color: Color(0xFFBCC9DB)),
+                  ),
+                ],
+              ),
+            ),
+            for (var i = 0; i < _tabs.length; i++)
+              ListTile(
+                leading: Icon(_tabs[i].icon),
+                title: Text(_tabs[i].label),
+                selected: i == _index,
+                selectedColor: scheme.primary,
+                onTap: () {
+                  Navigator.pop(context);
+                  _selectTab(_tabs[i].label);
+                },
+              ),
+            const Divider(),
+            if (widget.isAdmin)
+              ListTile(
+                leading: const Icon(Icons.manage_accounts_outlined),
+                title: const Text('Staff Accounts'),
+                onTap: () => _openPage(const StaffScreen()),
+              ),
+            ListTile(
+              leading: const Icon(Icons.settings_outlined),
+              title: const Text('Settings'),
+              onTap: () => _openPage(const SettingsScreen()),
+            ),
+            ListTile(
+              leading: Icon(Icons.logout, color: scheme.error),
+              title: Text('Log Out', style: TextStyle(color: scheme.error)),
+              onTap: () {
+                Navigator.pop(context);
+                _logout();
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

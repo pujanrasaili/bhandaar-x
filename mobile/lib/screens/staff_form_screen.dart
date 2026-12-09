@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/workspace_intro.dart';
+
 import '../services/api_exception.dart';
 import '../services/user_service.dart';
 import '../widgets/error_banner.dart';
@@ -30,6 +32,7 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -63,6 +66,12 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
+              const WorkspaceIntro(
+                icon: Icons.person_add_alt_1,
+                title: 'Invite your team',
+                subtitle: 'Create an account for a staff member. They can sell and view stock without owner financial details.',
+              ),
+              const SizedBox(height: 20),
               if (_error != null) ...[
                 ErrorBanner(message: _error!),
                 const SizedBox(height: 16),
@@ -71,7 +80,10 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 controller: _name,
                 enabled: !_saving,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Full name'),
+                decoration: const InputDecoration(
+                  labelText: 'Full name',
+                  prefixIcon: Icon(Icons.person_outline),
+                ),
                 validator: (v) {
                   final t = v?.trim() ?? '';
                   if (t.isEmpty) return 'Enter the full name';
@@ -86,6 +98,7 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 autocorrect: false,
                 decoration: const InputDecoration(
                   labelText: 'Username',
+                  prefixIcon: Icon(Icons.alternate_email),
                   helperText: 'Letters, numbers, dots, dashes or underscores',
                 ),
                 validator: (v) =>
@@ -101,6 +114,7 @@ class _StaffFormScreenState extends State<StaffFormScreen> {
                 obscureText: _obscure,
                 decoration: InputDecoration(
                   labelText: 'Password',
+                  prefixIcon: const Icon(Icons.lock_outline),
                   helperText: 'At least 8 characters',
                   suffixIcon: IconButton(
                     tooltip: _obscure ? 'Show password' : 'Hide password',

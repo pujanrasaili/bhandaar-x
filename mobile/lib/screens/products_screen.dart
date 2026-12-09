@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/navigation_aware_fab_location.dart';
+
 import '../models/product.dart';
 import '../services/api_exception.dart';
 import '../services/data_signals.dart';
@@ -83,13 +85,16 @@ class _ProductsScreenState extends State<ProductsScreen> {
       context,
       MaterialPageRoute(builder: (_) => ProductFormScreen(product: product)),
     );
-    if (changed == true) _load();
+    if (mounted && changed == true) _load();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
+      floatingActionButtonLocation: NavigationAwareFabLocation(
+        MediaQuery.paddingOf(context).bottom,
+      ),
       floatingActionButton: Session.isAdmin
           ? FloatingActionButton.extended(
               onPressed: () => _openForm(),
@@ -167,7 +172,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
       onRefresh: _load,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          (Session.isAdmin ? 96 : 16) + MediaQuery.paddingOf(context).bottom,
+        ),
         itemCount: _products.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) {
@@ -194,31 +204,35 @@ class _ProductCard extends StatelessWidget {
   final bool showCost;
   final VoidCallback? onTap;
 
-  Widget _thumbnail(Product p) {
+  Widget _thumbnail(BuildContext context, Product p) {
     if (p.imageUrl != null && p.imageUrl!.isNotEmpty) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(12),
         child: Image.network(
           p.imageUrl!,
-          width: 48,
-          height: 48,
+          width: 56,
+          height: 56,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _fallbackThumb(),
+          errorBuilder: (_, _, _) => _fallbackThumb(context),
         ),
       );
     }
-    return _fallbackThumb();
+    return _fallbackThumb(context);
   }
 
-  Widget _fallbackThumb() {
+  Widget _fallbackThumb(BuildContext context) {
     return Container(
-      width: 48,
-      height: 48,
+      width: 56,
+      height: 56,
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(8),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: const Icon(Icons.inventory_2_outlined, size: 22),
+      child: Icon(
+        Icons.inventory_2_outlined,
+        size: 24,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
     );
   }
 
@@ -233,56 +247,59 @@ class _ProductCard extends StatelessWidget {
       elevation: 0,
       color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(14),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _thumbnail(p),
+              _thumbnail(context, p),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      p.name,
-                      style: text.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
+                    Text(p.name, style: text.titleMedium),
                     if (p.sku != null && p.sku!.isNotEmpty)
                       Text('SKU: ${p.sku}', style: text.bodySmall),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Text(
-                      hasCost
-                          ? 'Sell ${formatRs(p.sellingPrice)}  ·  Cost ${formatRs(p.costPrice!)}'
-                          : 'Price ${formatRs(p.sellingPrice)}',
+                      formatRs(p.sellingPrice),
+                      style: text.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (hasCost)
+                      Text(
+                        'Cost ${formatRs(p.costPrice!)}',
+                        style: text.bodySmall,
+                      ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${p.stockQty} ${p.unit} in stock',
+                          style: text.bodySmall,
+                        ),
+                        if (p.stockQty == 0)
+                          const StatusBadge(label: 'Out of stock')
+                        else if (p.isLowStock)
+                          const StatusBadge(label: 'Low stock'),
+                      ],
                     ),
                   ],
                 ),
               ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    '${p.stockQty} ${p.unit}',
-                    style: text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  if (p.stockQty == 0)
-                    const StatusBadge(label: 'Out of stock')
-                  else if (p.isLowStock)
-                    const StatusBadge(label: 'Low stock'),
-                ],
-              ),
+              if (onTap != null) const Icon(Icons.chevron_right, size: 20),
             ],
           ),
         ),

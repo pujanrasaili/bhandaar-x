@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/brand_hero.dart';
+
 import '../app_routes.dart';
 import '../services/auth_service.dart';
 import '../services/api_exception.dart';
@@ -132,30 +134,21 @@ class _RegisterShopScreenState extends State<RegisterShopScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(
-                    Icons.storefront_outlined,
-                    size: 56,
-                    color: Theme.of(context).colorScheme.primary,
+                  const BrandHero(
+                    title: 'Create your business',
+                    subtitle: 'Set up your shop and owner account. Start with your business details below.',
                   ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Create your business',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Start managing your shop with BhandaarX.',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 28),
-
+                  const SizedBox(height: 24),
                   if (_errorMessage != null) ...[
                     ErrorBanner(message: _errorMessage!),
                     const SizedBox(height: 16),
                   ],
 
+                  Text(
+                    'Business details',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
                   _field(
                     _shopName,
                     'Business name',
@@ -202,6 +195,11 @@ class _RegisterShopScreenState extends State<RegisterShopScreen> {
                     maxLength: 250,
                   ),
 
+                  Text(
+                    'Secure your account',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
                   TextFormField(
                     controller: _password,
                     enabled: !_isLoading,

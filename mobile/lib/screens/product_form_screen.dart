@@ -11,7 +11,6 @@ import 'supplier_form_screen.dart';
 import 'supplier_picker_screen.dart';
 import '../services/api_exception.dart';
 import '../services/product_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/error_banner.dart';
 import 'stock_history_screen.dart';
@@ -156,13 +155,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
             ),
             if (_pickedImage != null || _imageUrl != null)
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.delete_outline,
-                  color: AppColors.error,
+                  color: Theme.of(ctx).colorScheme.error,
                 ),
-                title: const Text(
+                title: Text(
                   'Remove photo',
-                  style: TextStyle(color: AppColors.error),
+                  style: TextStyle(color: Theme.of(ctx).colorScheme.error),
                 ),
                 onTap: () {
                   Navigator.pop(ctx);
@@ -481,7 +480,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    'Stored securely in Cloudinary',
+                    'Choose a product image',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ],
@@ -505,10 +504,13 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       width: 64,
       height: 64,
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(10),
       ),
-      child: const Icon(Icons.inventory_2_outlined, color: AppColors.navy),
+      child: Icon(
+        Icons.inventory_2_outlined,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
     );
   }
 
@@ -531,6 +533,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 const SizedBox(height: 16),
               ],
               _photoCard(),
+              Text(
+                'Product details',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
               _field(
                 controller: _name,
                 label: 'Product name',
@@ -548,6 +555,8 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 label: 'Unit (pcs, kg, box...)',
                 validator: (v) => _requiredText(v, 'a unit', max: 20),
               ),
+              Text('Pricing', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 12),
               _field(
                 controller: _cost,
                 label: 'Cost price (Rs.)',
@@ -563,6 +572,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 validator: (v) => _amount(v, 'the selling price'),
               ),
               _supplierField(),
+              Text(
+                'Stock settings',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 12),
               _field(
                 controller: _low,
                 label: 'Low-stock alert at',
@@ -632,13 +646,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 const SizedBox(height: 12),
                 TextButton.icon(
                   onPressed: _saving ? null : _archive,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.archive_outlined,
-                    color: AppColors.error,
+                    color: Theme.of(context).colorScheme.error,
                   ),
-                  label: const Text(
+                  label: Text(
                     'Archive product',
-                    style: TextStyle(color: AppColors.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
                 ),
               ],

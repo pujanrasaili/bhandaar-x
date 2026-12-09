@@ -124,6 +124,10 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
             ),
           ),
           child: ListTile(
+            leading: const CircleAvatar(
+              child: Icon(Icons.inventory_2_outlined),
+            ),
+            trailing: const Icon(Icons.chevron_right),
             title: Text(
               p.name,
               style: const TextStyle(fontWeight: FontWeight.w600),

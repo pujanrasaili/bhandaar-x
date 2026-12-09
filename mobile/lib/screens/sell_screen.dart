@@ -8,12 +8,12 @@ import '../services/api_exception.dart';
 import '../services/data_signals.dart';
 import '../services/product_service.dart';
 import '../services/sale_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/message_view.dart';
 import '../widgets/status_badge.dart';
 import 'cart_screen.dart';
 import '../widgets/quantity_dialog.dart';
+import '../widgets/transaction_panel.dart';
 
 class SellScreen extends StatefulWidget {
   const SellScreen({super.key});
@@ -113,9 +113,16 @@ class _SellScreenState extends State<SellScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.transparent,
-      bottomNavigationBar: _cart.isEmpty
+      extendBody: true,
+      bottomNavigationBar:
+          _cart.isEmpty || MediaQuery.viewInsetsOf(context).bottom > 0
           ? null
-          : _CartBar(cart: _cart, onOpen: _openCart),
+          : Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.paddingOf(context).bottom,
+              ),
+              child: _CartBar(cart: _cart, onOpen: _openCart),
+            ),
       body: Column(
         children: [
           Padding(
@@ -140,13 +147,13 @@ class _SellScreenState extends State<SellScreen> {
               ),
             ),
           ),
-          Expanded(child: _buildBody()),
+          Expanded(child: Builder(builder: _buildBody)),
         ],
       ),
     );
   }
 
-  Widget _buildBody() {
+  Widget _buildBody(BuildContext context) {
     if (_loading && _products.isEmpty) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -168,7 +175,12 @@ class _SellScreenState extends State<SellScreen> {
       onRefresh: _load,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          8,
+          16,
+          MediaQuery.paddingOf(context).bottom + 16,
+        ),
         itemCount: _products.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) {
@@ -192,59 +204,102 @@ class _SellRow extends StatelessWidget {
     required this.onAdd,
     required this.onChange,
   });
+
   final Product product;
   final int quantity;
   final VoidCallback onAdd;
-  final void Function(int) onChange;
+  final ValueChanged<int> onChange;
 
   @override
   Widget build(BuildContext context) {
     final p = product;
+    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     final outOfStock = p.stockQty == 0;
-
+    final canAdd = !outOfStock && quantity < p.stockQty && quantity < 1000000;
+    final imageUrl = p.imageUrl;
+    final fallback = Container(
+      color: scheme.secondaryContainer,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.inventory_2_outlined,
+        color: scheme.onSecondaryContainer,
+      ),
+    );
+    final thumbnail = SizedBox(
+      width: 48,
+      height: 48,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: imageUrl == null || imageUrl.isEmpty
+            ? fallback
+            : Image.network(
+                imageUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => fallback,
+              ),
+      ),
+    );
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(p.name, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          formatRs(p.sellingPrice),
+          style: theme.textTheme.titleMedium?.copyWith(color: scheme.primary),
+        ),
+        Text(
+          '${p.stockQty} ${p.unit} in stock',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        if (outOfStock || p.isLowStock) ...[
+          const SizedBox(height: 5),
+          StatusBadge(label: outOfStock ? 'Out of stock' : 'Low stock'),
+        ],
+      ],
+    );
+    final add = FilledButton.tonalIcon(
+      onPressed: canAdd ? onAdd : null,
+      icon: const Icon(Icons.add, size: 18),
+      label: const Text('Add'),
+    );
     return Card(
       margin: EdgeInsets.zero,
-      elevation: 0,
-      color: Theme.of(context).colorScheme.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-      ),
       child: Padding(
         padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    p.name,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${formatRs(p.sellingPrice)}  ·  ${p.stockQty} ${p.unit} in stock',
-                  ),
-                  if (outOfStock) ...[
-                    const SizedBox(height: 6),
-                    const StatusBadge(label: 'Out of stock'),
-                  ] else if (p.isLowStock) ...[
-                    const SizedBox(height: 6),
-                    const StatusBadge(label: 'Low stock'),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final inline =
+                constraints.maxWidth >= 280 &&
+                MediaQuery.textScalerOf(context).scale(14) <= 18;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    thumbnail,
+                    const SizedBox(width: 12),
+                    Expanded(child: details),
+                    if (inline && quantity == 0 && !outOfStock) ...[
+                      const SizedBox(width: 8),
+                      add,
+                    ],
                   ],
+                ),
+                if (!inline && quantity == 0 && !outOfStock) ...[
+                  const SizedBox(height: 8),
+                  Align(alignment: Alignment.centerRight, child: add),
                 ],
-              ),
-            ),
-            if (!outOfStock)
-              quantity == 0
-                  ? FilledButton.tonal(
-                      onPressed: onAdd,
-                      child: const Text('Add'),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
+                if (quantity > 0) ...[
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         IconButton(
                           tooltip: 'Remove one',
@@ -252,36 +307,37 @@ class _SellRow extends StatelessWidget {
                           onPressed: () => onChange(quantity - 1),
                         ),
                         OutlinedButton(
-                          onPressed: () async {
-                            final value = await showQuantityDialog(
-                              context,
-                              productName: p.name,
-                              current: quantity,
-                              maximum: p.stockQty,
-                            );
-
-                            if (!context.mounted || value == null) {
-                              return;
-                            }
-
-                            onChange(value);
-                          },
+                          onPressed: outOfStock
+                              ? null
+                              : () async {
+                                  final value = await showQuantityDialog(
+                                    context,
+                                    productName: p.name,
+                                    current: quantity,
+                                    maximum: p.stockQty,
+                                  );
+                                  if (!context.mounted || value == null) {
+                                    return;
+                                  }
+                                  onChange(value);
+                                },
                           child: Text(
                             '$quantity',
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
+                            style: theme.textTheme.titleMedium,
                           ),
                         ),
                         IconButton(
                           tooltip: 'Add one',
                           icon: const Icon(Icons.add_circle_outline),
-                          onPressed: onAdd,
+                          onPressed: canAdd ? onAdd : null,
                         ),
                       ],
                     ),
-          ],
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -295,21 +351,12 @@ class _CartBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border(
-          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
-        ),
-      ),
-      child: ElevatedButton.icon(
+    return TransactionPanel(
+      child: TransactionAction(
         onPressed: onOpen,
-        style: ElevatedButton.styleFrom(backgroundColor: AppColors.navy),
-        icon: const Icon(Icons.shopping_cart_outlined),
-        label: Text(
-          'View cart · ${cart.itemCount} items · ${formatRs(cart.total)}',
-        ),
+        label:
+            'Review sale · ${cart.itemCount} items · ${formatRs(cart.payable)}',
+        icon: Icons.shopping_cart_outlined,
       ),
     );
   }

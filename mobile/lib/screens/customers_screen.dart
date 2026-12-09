@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/navigation_aware_fab_location.dart';
+
 import '../models/customer.dart';
 import '../models/supplier.dart' show paymentMethods;
 import '../services/api_exception.dart';
@@ -11,7 +13,13 @@ import '../utils/format.dart';
 import '../widgets/message_view.dart';
 
 class CustomersScreen extends StatefulWidget {
-  const CustomersScreen({super.key, this.selectionMode = false});
+  const CustomersScreen({
+    super.key,
+    this.selectionMode = false,
+    this.embedded = false,
+  });
+
+  final bool embedded;
 
   final bool selectionMode;
 
@@ -130,15 +138,22 @@ class _CustomersScreenState extends State<CustomersScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(widget.selectionMode ? 'Select customer' : 'Customers'),
-        actions: [
-          IconButton(
-            tooltip: 'Refresh customers',
-            onPressed: _loading ? null : () => _load(),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: Text(
+                widget.selectionMode ? 'Select customer' : 'Customers',
+              ),
+              actions: [
+                IconButton(
+                  tooltip: 'Refresh customers',
+                  onPressed: _loading ? null : () => _load(),
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+      floatingActionButtonLocation: NavigationAwareFabLocation(
+        widget.embedded ? MediaQuery.paddingOf(context).bottom : 0,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _addCustomer,
@@ -146,6 +161,7 @@ class _CustomersScreenState extends State<CustomersScreen> {
         label: const Text('Add customer'),
       ),
       body: SafeArea(
+        bottom: !widget.embedded,
         child: Column(
           children: [
             Padding(
@@ -190,7 +206,15 @@ class _CustomersScreenState extends State<CustomersScreen> {
             Expanded(child: _buildBody()),
             if (!_loading && _error == null && (_page > 1 || _hasMore))
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 88),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  4,
+                  16,
+                  88 +
+                      (widget.embedded
+                          ? MediaQuery.paddingOf(context).bottom
+                          : 0),
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -242,7 +266,17 @@ class _CustomersScreenState extends State<CustomersScreen> {
       onRefresh: () => _load(page: _page),
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(16, 4, 16, _page > 1 || _hasMore ? 8 : 96),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          16,
+          _page > 1 || _hasMore
+              ? 8
+              : 96 +
+                    (widget.embedded
+                        ? MediaQuery.paddingOf(context).bottom
+                        : 0),
+        ),
         itemCount: _customers.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, index) {

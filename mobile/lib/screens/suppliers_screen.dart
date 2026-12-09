@@ -2,10 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../widgets/navigation_aware_fab_location.dart';
+
 import '../models/supplier.dart';
 import '../services/api_exception.dart';
 import '../services/supplier_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/message_view.dart';
 import 'supplier_detail_screen.dart';
@@ -74,7 +75,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
       context,
       MaterialPageRoute(builder: (_) => const SupplierFormScreen()),
     );
-    if (created == true) _load();
+    if (mounted && created == true) _load();
   }
 
   Future<void> _openDetail(Supplier s) async {
@@ -94,6 +95,9 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      floatingActionButtonLocation: NavigationAwareFabLocation(
+        MediaQuery.paddingOf(context).bottom,
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openForm,
         icon: const Icon(Icons.person_add_outlined),
@@ -131,7 +135,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(
                     color: Theme.of(context).colorScheme.outlineVariant,
                   ),
@@ -139,10 +143,13 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Total payable to suppliers',
-                      style: TextStyle(fontWeight: FontWeight.w500),
+                    const Expanded(
+                      child: Text(
+                        'Payable to listed suppliers',
+                        style: TextStyle(fontWeight: FontWeight.w500),
+                      ),
                     ),
+                    const SizedBox(width: 8),
                     Text(
                       formatRs(totalDuePaisa / 100),
                       style: TextStyle(
@@ -187,7 +194,12 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
       onRefresh: _load,
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+        padding: EdgeInsets.fromLTRB(
+          16,
+          4,
+          16,
+          96 + MediaQuery.paddingOf(context).bottom,
+        ),
         itemCount: _suppliers.length,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) {
@@ -198,7 +210,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
             elevation: 0,
             color: Theme.of(context).colorScheme.surface,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(16),
               side: BorderSide(
                 color: Theme.of(context).colorScheme.outlineVariant,
               ),
@@ -215,6 +227,13 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                   if (s.address != null && s.address!.isNotEmpty) s.address!,
                 ].join(' · ').ifEmpty('No contact info'),
               ),
+              leading: CircleAvatar(
+                backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                foregroundColor: Theme.of(context)
+                    .colorScheme
+                    .onPrimaryContainer,
+                child: const Icon(Icons.local_shipping_outlined),
+              ),
               trailing: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -223,7 +242,9 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                     owes ? 'Owe ${formatRs(s.balance)}' : 'Settled',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
-                      color: owes ? AppColors.error : AppColors.teal,
+                      color: owes
+                          ? Theme.of(context).colorScheme.error
+                          : Theme.of(context).colorScheme.primary,
                     ),
                   ),
                   const Icon(Icons.chevron_right, size: 18),

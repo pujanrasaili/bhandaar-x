@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/workspace_intro.dart';
+
 import '../models/staff_user.dart';
 import '../services/api_exception.dart';
 import '../services/user_service.dart';
@@ -55,7 +57,7 @@ class _StaffScreenState extends State<StaffScreen> {
       context,
       MaterialPageRoute(builder: (_) => const StaffFormScreen()),
     );
-    if (added == true) _load();
+    if (mounted && added == true) _load();
   }
 
   Future<void> _toggleActive(StaffUser user) async {
@@ -130,10 +132,20 @@ class _StaffScreenState extends State<StaffScreen> {
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-        itemCount: _users.length,
+        itemCount: _users.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 8),
         itemBuilder: (_, i) {
-          final u = _users[i];
+          if (i == 0) {
+            final staffCount = _users.where((u) => !u.isOwner).length;
+            final active = _users.where((u) => !u.isOwner && u.isActive).length;
+            return WorkspaceIntro(
+              icon: Icons.groups_outlined,
+              title: 'Your team',
+              subtitle:
+                  '$active active staff of $staffCount. Owners manage access; staff sign in with their own accounts.',
+            );
+          }
+          final u = _users[i - 1];
           return Card(
             margin: EdgeInsets.zero,
             elevation: 0,
@@ -145,25 +157,38 @@ class _StaffScreenState extends State<StaffScreen> {
               ),
             ),
             child: ListTile(
-              leading: Icon(
-                u.isOwner ? Icons.verified_user_outlined : Icons.person_outline,
+              leading: CircleAvatar(
+                backgroundColor: Theme.of(context)
+                    .colorScheme
+                    .secondaryContainer,
+                foregroundColor: Theme.of(context)
+                    .colorScheme
+                    .onSecondaryContainer,
+                child: Icon(
+                  u.isOwner
+                      ? Icons.verified_user_outlined
+                      : Icons.person_outline,
+                ),
               ),
               title: Text(
                 u.fullName,
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: Text('@${u.username}'),
+              subtitle: Text(
+                '@${u.username} · ${u.isOwner
+                    ? 'Owner'
+                    : u.isActive
+                    ? 'Active'
+                    : 'Inactive'}',
+              ),
               trailing: u.isOwner
-                  ? const Text('Owner')
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(u.isActive ? 'Active' : 'Inactive'),
-                        Switch(
-                          value: u.isActive,
-                          onChanged: (_) => _toggleActive(u),
-                        ),
-                      ],
+                  ? const Icon(Icons.verified_user_outlined)
+                  : Semantics(
+                      label: 'Access for ${u.fullName}',
+                      child: Switch(
+                        value: u.isActive,
+                        onChanged: (_) => _toggleActive(u),
+                      ),
                     ),
             ),
           );
