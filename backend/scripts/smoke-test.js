@@ -1,4 +1,4 @@
-﻿// Repeatable API checks. Run with the API running: node scripts/smoke-test.js
+// Repeatable API checks. Run with the API running: node scripts/smoke-test.js
 const base = process.env.API_URL || 'http://localhost:5000/api';
 const rows = [];
 
@@ -57,7 +57,7 @@ async function main() {
   expectStatus('Staff cannot create a product', await call('POST', '/products', { token: S, body: { name: 'x' } }), 403);
   expectStatus('Duplicate SKU is rejected', await call('POST', '/products', { token: A, body: { name: 'dup', sku } }), 409);
 
-  const sale = { clientRequestId: `smoke-${stamp}`, items: [{ productId: id, quantity: 1 }] };
+  const sale = { paymentMethod: 'CASH', clientRequestId: `smoke-${stamp}`, items: [{ productId: id, quantity: 1 }] };
   expectStatus('Staff records a sale', await call('POST', '/sales', { token: S, body: sale }), 201);
   const afterSale = await stockOf();
   record('Stock drops by the quantity sold', 2, afterSale, afterSale === 2);
@@ -66,7 +66,7 @@ async function main() {
   const afterRepeat = await stockOf();
   record('Repeated sale does not reduce stock again', 2, afterRepeat, afterRepeat === 2);
 
-  const oversell = { clientRequestId: `smoke-big-${stamp}`, items: [{ productId: id, quantity: 99 }] };
+  const oversell = { paymentMethod: 'CASH', clientRequestId: `smoke-big-${stamp}`, items: [{ productId: id, quantity: 99 }] };
   expectStatus('Selling more than the stock is rejected', await call('POST', '/sales', { token: S, body: oversell }), 400);
   const afterOversell = await stockOf();
   record('Rejected sale changes nothing', 2, afterOversell, afterOversell === 2);

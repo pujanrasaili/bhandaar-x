@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/sale.dart';
+import '../models/supplier.dart' show paymentMethods;
 import '../services/api_exception.dart';
 import '../services/data_signals.dart';
 import '../services/sale_service.dart';
@@ -166,6 +167,31 @@ class _SaleCard extends StatelessWidget {
         ),
 
         children: [
+          ListTile(
+            dense: true,
+            title: const Text('Payment method'),
+            trailing: Text(
+              paymentMethods[s.paymentMethod] ??
+                  (s.totalAmount == 0 ? 'No payment required' : 'Unspecified'),
+            ),
+          ),
+          if (s.discountAmount > 0) ...[
+            ListTile(
+              dense: true,
+              title: const Text('Subtotal'),
+              trailing: Text(formatRs(s.subtotalAmount)),
+            ),
+            ListTile(
+              dense: true,
+              title: Text(
+                s.discountPercent == null
+                    ? 'Discount'
+                    : 'Discount (${s.discountPercent!.toStringAsFixed(2)}%)',
+              ),
+              trailing: Text('- ${formatRs(s.discountAmount)}'),
+            ),
+            const Divider(),
+          ],
           for (final l in s.items)
             ListTile(
               dense: true,

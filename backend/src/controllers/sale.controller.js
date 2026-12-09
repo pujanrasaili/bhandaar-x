@@ -18,6 +18,11 @@ function toSaleDto(s) {
     customerId: s.customerId,
     subtotalAmount: (toPaisa(s.totalAmount) + toPaisa(s.discountAmount)) / 100,
     discountAmount: Number(s.discountAmount),
+    discountRateBps: s.discountRateBps,
+    discountPercent: s.discountRateBps == null
+      ? null
+      : s.discountRateBps / 100,
+    paymentMethod: s.paymentMethod,
     totalAmount: Number(s.totalAmount),
     soldBy: s.user ? s.user.fullName : null,
     createdAt: s.createdAt,
@@ -62,7 +67,16 @@ function respondDuplicate(req, res, existing) {
 
 async function create(req, res, next) {
   const { shopId, id: userId } = req.user;
-  const { clientRequestId, customer, customerId, discountAmount = 0, items } = req.body;
+  const {
+    clientRequestId,
+    customer,
+    customerId,
+    discountAmount = 0,
+    discountRateBps,
+    paymentMethod,
+    expectedTotal,
+    items,
+  } = req.body;
 
   try {
     // 1. Same request seen before? Return the original sale, change nothing.
@@ -131,7 +145,13 @@ async function create(req, res, next) {
           throw new HttpError(400, 'Sale subtotal is too large');
         }
 
-        const discountPaisa = toPaisa(discountAmount);
+        // 100 basis points = 1 percent.
+        // Calculate using the server's product prices.
+        const discountPaisa = discountRateBps === undefined
+          ? toPaisa(discountAmount)
+          : Math.round(
+              subtotalPaisa * discountRateBps / 10000
+            );
 
         if (
           !Number.isSafeInteger(discountPaisa) ||
@@ -146,6 +166,25 @@ async function create(req, res, next) {
 
         const totalPaisa = subtotalPaisa - discountPaisa;
 
+        // Prevent confirmation using a stale client-side price.
+        if (
+          expectedTotal !== undefined &&
+          toPaisa(expectedTotal) !== totalPaisa
+        ) {
+          throw new HttpError(
+            409,
+            'Sale total has changed. Please review current product prices.'
+          );
+        }
+
+        // A positive sale must record how the money was received.
+        if (totalPaisa > 0 && !paymentMethod) {
+          throw new HttpError(
+            400,
+            'Select a payment method'
+          );
+        }
+
         const sale = await tx.sale.create({
           data: {
             shopId,
@@ -154,6 +193,10 @@ async function create(req, res, next) {
             customer: customerName,
             customerId: customerId || null,
             discountAmount: discountPaisa / 100,
+            discountRateBps: discountRateBps ?? null,
+            paymentMethod: totalPaisa > 0
+              ? paymentMethod
+              : null,
             totalAmount: totalPaisa / 100,
           },
         });

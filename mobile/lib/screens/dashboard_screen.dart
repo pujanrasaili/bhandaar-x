@@ -15,7 +15,10 @@ import '../widgets/message_view.dart';
 import '../widgets/status_badge.dart';
 
 class DashboardScreen extends StatefulWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, this.onGoodsIn, this.onGoodsOut});
+
+  final VoidCallback? onGoodsIn;
+  final VoidCallback? onGoodsOut;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -100,6 +103,32 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ErrorBanner(message: _error!),
             const SizedBox(height: 12),
           ],
+          if (widget.onGoodsIn != null && widget.onGoodsOut != null) ...[
+            Text('Quick actions', style: text.titleMedium),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: _QuickActionCard(
+                    icon: Icons.move_to_inbox_outlined,
+                    title: 'Goods In',
+                    subtitle: 'Record purchase',
+                    onTap: widget.onGoodsIn!,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _QuickActionCard(
+                    icon: Icons.outbox_outlined,
+                    title: 'Goods Out',
+                    subtitle: 'Record sale',
+                    onTap: widget.onGoodsOut!,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+          ],
           Text('Today \u00B7 ${s.date}', style: text.titleMedium),
           const SizedBox(height: 12),
           Row(
@@ -144,7 +173,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Profit = selling price minus cost price of the items sold today.',
+            'Estimated profit = sales after discounts minus cost of goods sold.',
             style: text.bodySmall,
           ),
           if (_trend.isNotEmpty) ...[
@@ -251,6 +280,67 @@ class _LowStockTile extends StatelessWidget {
         ),
         trailing: StatusBadge(
           label: p.stockQty == 0 ? 'Out of stock' : 'Low stock',
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickActionCard extends StatelessWidget {
+  const _QuickActionCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: EdgeInsets.zero,
+      elevation: 0,
+      color: scheme.surface,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: scheme.primaryContainer,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(icon, color: scheme.onPrimaryContainer, size: 26),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(subtitle, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(height: 8),
+              Icon(Icons.arrow_forward, size: 18, color: scheme.primary),
+            ],
+          ),
         ),
       ),
     );

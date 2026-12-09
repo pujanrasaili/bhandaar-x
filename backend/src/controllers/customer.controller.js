@@ -186,6 +186,8 @@ async function getSales(req, res, next) {
           customer: true,
           totalAmount: true,
           discountAmount: true,
+          discountRateBps: true,
+          paymentMethod: true,
           createdAt: true,
         },
         orderBy: [
@@ -204,6 +206,11 @@ async function getSales(req, res, next) {
         customer: sale.customer,
         totalAmount: Number(sale.totalAmount),
         discountAmount: Number(sale.discountAmount),
+        discountRateBps: sale.discountRateBps,
+        discountPercent: sale.discountRateBps == null
+          ? null
+          : sale.discountRateBps / 100,
+        paymentMethod: sale.paymentMethod,
         createdAt: sale.createdAt,
       })),
       page,

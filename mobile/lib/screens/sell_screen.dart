@@ -13,6 +13,7 @@ import '../utils/format.dart';
 import '../widgets/message_view.dart';
 import '../widgets/status_badge.dart';
 import 'cart_screen.dart';
+import '../widgets/quantity_dialog.dart';
 
 class SellScreen extends StatefulWidget {
   const SellScreen({super.key});
@@ -250,11 +251,27 @@ class _SellRow extends StatelessWidget {
                           icon: const Icon(Icons.remove_circle_outline),
                           onPressed: () => onChange(quantity - 1),
                         ),
-                        Text(
-                          '$quantity',
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
+                        OutlinedButton(
+                          onPressed: () async {
+                            final value = await showQuantityDialog(
+                              context,
+                              productName: p.name,
+                              current: quantity,
+                              maximum: p.stockQty,
+                            );
+
+                            if (!context.mounted || value == null) {
+                              return;
+                            }
+
+                            onChange(value);
+                          },
+                          child: Text(
+                            '$quantity',
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                         ),
                         IconButton(

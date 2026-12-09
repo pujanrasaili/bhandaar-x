@@ -14,6 +14,22 @@ const createSaleSchema = z
         'At most 2 decimal places'
       )
       .default(0),
+    discountRateBps: z.number().int().min(0).max(10000).optional(),
+    paymentMethod: z.enum([
+      'CASH',
+      'BANK_TRANSFER',
+      'ESEWA',
+      'KHALTI',
+      'OTHER',
+    ]).optional(),
+    expectedTotal: z.number()
+      .min(0)
+      .max(99999999.99)
+      .refine(
+        (value) => value === Math.round(value * 100) / 100,
+        'At most 2 decimal places'
+      )
+      .optional(),
     items: z
       .array(
         z.object({
@@ -24,6 +40,13 @@ const createSaleSchema = z
       .min(1, 'Add at least one item')
       .max(100),
   })
+  .refine(
+    (d) => d.discountRateBps === undefined || d.discountAmount === 0,
+    {
+      message: 'Choose either a percentage or a fixed discount',
+      path: ['discountAmount'],
+    }
+  )
   .refine((d) => new Set(d.items.map((i) => i.productId)).size === d.items.length, {
     message: 'Each product can appear only once',
     path: ['items'],

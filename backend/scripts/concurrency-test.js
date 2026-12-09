@@ -1,4 +1,4 @@
-﻿// Run with the API running: node scripts/concurrency-test.js
+// Run with the API running: node scripts/concurrency-test.js
 const base = process.env.API_URL || 'http://localhost:5000/api';
 
 const post = (token, path, body) =>
@@ -26,7 +26,7 @@ async function main() {
   const p1 = (await (await post(token, '/products', {
     name: 'Race item', sku: `RACE-${stamp}`, sellingPrice: 10, openingStock: 1,
   })).json()).product;
-  const sale = (id) => post(token, '/sales', { clientRequestId: id, items: [{ productId: p1.id, quantity: 1 }] }).then((r) => r.status);
+  const sale = (id) => post(token, '/sales', { paymentMethod: 'CASH', clientRequestId: id, items: [{ productId: p1.id, quantity: 1 }] }).then((r) => r.status);
   const r1 = await Promise.all([sale(`race-a-${stamp}`), sale(`race-b-${stamp}`)]);
   console.log('Last unit, two sales:', r1.sort(), 'stock now', await stockOf(token, p1.id), '(expect, stock 0)');
 
@@ -34,7 +34,7 @@ async function main() {
   const p2 = (await (await post(token, '/products', {
     name: 'Duplicate item', sku: `DUP-${stamp}`, sellingPrice: 10, openingStock: 5,
   })).json()).product;
-  const same = () => post(token, '/sales', { clientRequestId: `dup-${stamp}`, items: [{ productId: p2.id, quantity: 1 }] }).then((r) => r.status);
+  const same = () => post(token, '/sales', { paymentMethod: 'CASH', clientRequestId: `dup-${stamp}`, items: [{ productId: p2.id, quantity: 1 }] }).then((r) => r.status);
   const r2 = await Promise.all([same(), same()]);
   console.log('Same sale twice:', r2.sort(), 'stock now', await stockOf(token, p2.id), '(expect, stock 4)');
 }

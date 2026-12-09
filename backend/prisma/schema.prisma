@@ -156,6 +156,8 @@ model PurchaseItem {
 }
 
 model Sale {
+  discountRateBps Int?            @map("discount_rate_bps")
+  paymentMethod   String?         @map("payment_method")
   customerId      String?         @map("customer_id")
   customerRecord  Customer?       @relation(fields: [customerId], references: [id], onDelete: Restrict)
   discountAmount  Decimal         @default(0) @map("discount_amount") @db.Decimal(10, 2)
