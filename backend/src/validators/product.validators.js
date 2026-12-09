@@ -3,6 +3,7 @@ const { z } = require('zod');
 const money = z.number().min(0).max(99999999).transform((v) => Math.round(v * 100) / 100);
 
 const fields = {
+  preferredSupplierId: z.string().trim().min(1).max(100).nullable(),
   name: z.string().trim().min(1, 'Name is required').max(100),
   sku: z.string().trim().max(50),
   unit: z.string().trim().min(1).max(20),
@@ -17,6 +18,7 @@ const createProductSchema = z.object({
   sku: fields.sku.optional(),
   unit: fields.unit.optional(),
   imageUrl: fields.imageUrl.optional(),
+    preferredSupplierId: fields.preferredSupplierId.optional(),
   costPrice: fields.costPrice.optional(),
   sellingPrice: fields.sellingPrice.optional(),
   lowStockAlert: fields.lowStockAlert.optional(),
@@ -29,6 +31,7 @@ const updateProductSchema = z
     sku: fields.sku.optional(),
     unit: fields.unit.optional(),
     imageUrl: fields.imageUrl.optional(),
+    preferredSupplierId: fields.preferredSupplierId.optional(),
     costPrice: fields.costPrice.optional(),
     sellingPrice: fields.sellingPrice.optional(),
     lowStockAlert: fields.lowStockAlert.optional(),

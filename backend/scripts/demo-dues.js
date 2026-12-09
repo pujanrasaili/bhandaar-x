@@ -1,4 +1,4 @@
-﻿// Needs the API running: node scripts/demo-dues.js
+// Needs the API running: node scripts/demo-dues.js
 const base = process.env.API_URL || 'http://localhost:5000/api';
 
 async function call(method, path, token, body) {
@@ -38,6 +38,7 @@ async function main() {
       clientRequestId: o.id, // fixed id, so running this twice cannot double the purchase
       supplierId: supplier.id,
       paidAmount: o.paid,
+      ...(o.paid > 0 ? { paymentMethod: 'CASH' } : {}),
       items: [{ productId: product.id, quantity: o.quantity, unitCost: o.unitCost }],
     });
     console.log(`${o.supplier}: HTTP ${res.status}`);

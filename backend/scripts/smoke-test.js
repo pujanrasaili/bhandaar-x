@@ -77,6 +77,7 @@ async function main() {
   const sid = supplier.data.supplier.id;
 
   const purchase = {
+    paymentMethod: 'CASH',
     clientRequestId: `smoke-buy-${stamp}`,
     supplierId: sid,
     paidAmount: 100,

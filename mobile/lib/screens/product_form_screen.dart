@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../models/product.dart';
+import '../models/supplier.dart';
+import '../services/supplier_service.dart';
+import 'supplier_form_screen.dart';
+import 'supplier_picker_screen.dart';
 import '../services/api_exception.dart';
 import '../services/product_service.dart';
 import '../theme/app_theme.dart';
@@ -41,7 +45,9 @@ String? _wholeNumber(String? v, String label) {
 }
 
 class ProductFormScreen extends StatefulWidget {
-  const ProductFormScreen({super.key, this.product});
+  const ProductFormScreen({super.key, this.product, this.purchaseSupplierId});
+
+  final String? purchaseSupplierId;
 
   final Product? product;
 
@@ -53,6 +59,12 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _service = ProductService();
   final _picker = ImagePicker();
+  final _supplierService = SupplierService();
+
+  late String? _supplierId =
+      widget.purchaseSupplierId ?? widget.product?.preferredSupplierId;
+
+  Future<String>? _supplierName;
 
   late final _name = TextEditingController(text: widget.product?.name ?? '');
   late final _sku = TextEditingController(text: widget.product?.sku ?? '');
@@ -74,6 +86,19 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   String? _error;
 
   bool get _isEdit => widget.product != null;
+
+  bool get _fromPurchase => widget.purchaseSupplierId != null;
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (_supplierId != null) {
+      _supplierName = _supplierService
+          .detail(_supplierId!)
+          .then((detail) => detail.supplier.name);
+    }
+  }
 
   @override
   void dispose() {
@@ -153,7 +178,114 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     );
   }
 
+  void _applySupplier(Supplier supplier) {
+    setState(() {
+      _supplierId = supplier.id;
+      _supplierName = Future.value(supplier.name);
+    });
+  }
+
+  Future<void> _selectSupplier() async {
+    FocusScope.of(context).unfocus();
+
+    final supplier = await Navigator.push<Supplier>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SupplierPickerScreen(selectedId: _supplierId),
+      ),
+    );
+
+    if (!mounted || supplier == null) return;
+
+    _applySupplier(supplier);
+  }
+
+  Future<void> _addSupplier() async {
+    FocusScope.of(context).unfocus();
+
+    final supplier = await Navigator.push<Supplier>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const SupplierFormScreen(returnSupplier: true),
+      ),
+    );
+
+    if (!mounted || supplier == null) return;
+
+    _applySupplier(supplier);
+  }
+
+  Widget _supplierField() {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Supplier information',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        const SizedBox(height: 10),
+        Card(
+          margin: EdgeInsets.zero,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
+          child: ListTile(
+            leading: const Icon(Icons.local_shipping_outlined),
+            title: const Text('Preferred supplier (optional)'),
+            subtitle: _supplierId == null
+                ? const Text('Select existing supplier')
+                : FutureBuilder<String>(
+                    future: _supplierName,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return const Text('Saved supplier - name unavailable');
+                      }
+
+                      return Text(snapshot.data ?? 'Loading supplier...');
+                    },
+                  ),
+            onTap: _saving ? null : _selectSupplier,
+            trailing: _supplierId == null
+                ? const Icon(Icons.chevron_right)
+                : IconButton(
+                    tooltip: 'Remove supplier',
+                    onPressed: _saving
+                        ? null
+                        : () {
+                            setState(() {
+                              _supplierId = null;
+                              _supplierName = null;
+                            });
+                          },
+                    icon: const Icon(Icons.close),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OutlinedButton.icon(
+            onPressed: _saving ? null : _addSupplier,
+            icon: const Icon(Icons.add_circle_outline),
+            label: const Text('Add new supplier'),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Optional. Actual suppliers are recorded in purchase history.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
   Future<void> _save() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
@@ -199,16 +331,24 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
         'sku': _sku.text.trim(),
         'unit': _unit.text.trim(),
         'imageUrl': finalImageUrl,
+        'preferredSupplierId': _supplierId,
         'costPrice': cost,
         'sellingPrice': price,
         'lowStockAlert': int.parse(_low.text.trim()),
-        if (!_isEdit) 'openingStock': int.parse(_opening.text.trim()),
+        if (!_isEdit)
+          'openingStock': _fromPurchase ? 0 : int.parse(_opening.text.trim()),
       };
 
       if (_isEdit) {
         await _service.update(widget.product!.id, data);
       } else {
-        await _service.create(data);
+        final created = await _service.create(data);
+
+        if (_fromPurchase) {
+          if (!mounted) return;
+          Navigator.pop(context, created);
+          return;
+        }
       }
       if (!mounted) return;
       Navigator.pop(context, true);
@@ -422,6 +562,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 inputFormatters: moneyFmt,
                 validator: (v) => _amount(v, 'the selling price'),
               ),
+              _supplierField(),
               _field(
                 controller: _low,
                 label: 'Low-stock alert at',
@@ -456,13 +597,22 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                     ],
                   ),
                 )
-              else
+              else if (!_fromPurchase)
                 _field(
                   controller: _opening,
                   label: 'Opening stock',
                   keyboardType: whole,
                   inputFormatters: intFmt,
                   validator: (v) => _wholeNumber(v, 'the opening stock'),
+                ),
+              if (_fromPurchase)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(
+                    'Opening stock starts at zero. Stock will be added '
+                    'when you confirm the purchase.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
               const SizedBox(height: 8),
               ElevatedButton(

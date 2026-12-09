@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 
-const base = 'http://localhost:5001/api';
+const base = process.env.API_URL || 'http://localhost:5000/api';
 let passed = 0;
 
 async function request(method, path, token, body) {

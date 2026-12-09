@@ -1,4 +1,4 @@
-﻿const prisma = require('../config/db');
+const prisma = require('../config/db');
 const HttpError = require('../utils/httpError');
 const { toPaisa } = require('../utils/money');
 const { lockSupplier } = require('../utils/balances');
@@ -20,6 +20,7 @@ function toPurchaseDto(p) {
     supplierName: p.supplier.name,
     totalAmount: total / 100,
     paidAmount: paid / 100,
+    paymentMethod: p.paymentMethod ?? null,
     dueAmount: (total - paid) / 100,
     recordedBy: p.user ? p.user.fullName : null,
     createdAt: p.createdAt,
@@ -42,7 +43,13 @@ const findByRequestId = (shopId, clientRequestId) =>
 
 async function create(req, res, next) {
   const { shopId, id: userId } = req.user;
-  const { clientRequestId, supplierId, paidAmount = 0, items } = req.body;
+  const {
+    clientRequestId,
+    supplierId,
+    paidAmount = 0,
+    paymentMethod,
+    items,
+  } = req.body;
 
   try {
     const existing = await findByRequestId(shopId, clientRequestId);
@@ -67,10 +74,39 @@ async function create(req, res, next) {
         const totalPaisa = lines.reduce((sum, l) => sum + l.linePaisa, 0);
         const paidPaisa = toPaisa(paidAmount);
         if (totalPaisa > 9_999_999_999) throw new HttpError(400, 'Purchase total is too large');
-        if (paidPaisa > totalPaisa) throw new HttpError(400, 'Paid amount cannot be more than the total');
+        if (paidPaisa > totalPaisa) {
+          throw new HttpError(
+            400,
+            'Paid amount cannot be more than the total'
+          );
+        }
+
+        if (paidPaisa > 0 && !paymentMethod) {
+          throw new HttpError(
+            400,
+            'Select a payment method'
+          );
+        }
+
+        if (paidPaisa === 0 && paymentMethod !== undefined) {
+          throw new HttpError(
+            400,
+            'Payment method is not required for an unpaid purchase'
+          );
+        }
 
         const purchase = await tx.purchase.create({
-          data: { shopId, supplierId, userId, clientRequestId, totalAmount: totalPaisa / 100, paidAmount: paidPaisa / 100 },
+          data: {
+            shopId,
+            supplierId,
+            userId,
+            clientRequestId,
+            totalAmount: totalPaisa / 100,
+            paidAmount: paidPaisa / 100,
+            paymentMethod: paidPaisa > 0
+              ? paymentMethod
+              : null,
+          },
         });
 
         lines.sort((a, b) => a.productId.localeCompare(b.productId));
