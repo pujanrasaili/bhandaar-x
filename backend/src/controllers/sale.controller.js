@@ -1,4 +1,4 @@
-﻿const prisma = require('../config/db');
+const prisma = require('../config/db');
 const HttpError = require('../utils/httpError');
 const { toPaisa } = require('../utils/money');
 const { todayInNepal, nepalDayRange, nepalDateOf, lastNepalDays } = require('../utils/dates');
@@ -15,6 +15,14 @@ function toSaleDto(s) {
     id: s.id,
     clientRequestId: s.clientRequestId,
     customer: s.customer,
+    customerId: s.customerId,
+    subtotalAmount: (toPaisa(s.totalAmount) + toPaisa(s.discountAmount)) / 100,
+    discountAmount: Number(s.discountAmount),
+    discountRateBps: s.discountRateBps,
+    discountPercent: s.discountRateBps == null
+      ? null
+      : s.discountRateBps / 100,
+    paymentMethod: s.paymentMethod,
     totalAmount: Number(s.totalAmount),
     soldBy: s.user ? s.user.fullName : null,
     createdAt: s.createdAt,
@@ -41,20 +49,67 @@ function visibilityFilter(user) {
   return { shopId: user.shopId, ...(user.role === 'STAFF' && { userId: user.id }) };
 }
 
+function respondDuplicate(req, res, existing) {
+  if (
+    req.user.role === 'STAFF' &&
+    existing.userId !== req.user.id
+  ) {
+    return res.status(404).json({
+      error: 'Sale not found',
+    });
+  }
+
+  return res.status(200).json({
+    sale: toSaleDto(existing),
+    duplicate: true,
+  });
+}
+
 async function create(req, res, next) {
   const { shopId, id: userId } = req.user;
-  const { clientRequestId, customer, items } = req.body;
+  const {
+    clientRequestId,
+    customer,
+    customerId,
+    discountAmount = 0,
+    discountRateBps,
+    paymentMethod,
+    expectedTotal,
+    items,
+  } = req.body;
 
   try {
     // 1. Same request seen before? Return the original sale, change nothing.
     const existing = await findByRequestId(shopId, clientRequestId);
     if (existing) {
-      return res.status(200).json({ sale: toSaleDto(existing), duplicate: true });
+      return respondDuplicate(req, res, existing);
     }
 
     // 2. Everything below succeeds together or not at all.
     const saleId = await prisma.$transaction(
       async (tx) => {
+        let customerName = customer || null;
+
+        if (customerId) {
+          const selectedCustomer = await tx.customer.findFirst({
+            where: {
+              id: customerId,
+              shopId,
+            },
+            select: {
+              id: true,
+              name: true,
+            },
+          });
+
+          if (!selectedCustomer) {
+            throw new HttpError(404, 'Customer not found');
+          }
+
+          // Preserve the name at the time of sale.
+          customerName = selectedCustomer.name;
+        }
+
         const products = await tx.product.findMany({
           where: { id: { in: items.map((i) => i.productId) }, shopId, isActive: true },
           select: { id: true, name: true, sellingPrice: true, costPrice: true },
@@ -78,15 +133,70 @@ async function create(req, res, next) {
             linePaisa: unitPaisa * i.quantity,
           };
         });
-        const totalPaisa = lines.reduce((sum, l) => sum + l.linePaisa, 0);
-        if (totalPaisa > 9_999_999_999) throw new HttpError(400, 'Sale total is too large');
+        const subtotalPaisa = lines.reduce(
+          (sum, line) => sum + line.linePaisa,
+          0
+        );
+
+        if (
+          !Number.isSafeInteger(subtotalPaisa) ||
+          subtotalPaisa > 9_999_999_999
+        ) {
+          throw new HttpError(400, 'Sale subtotal is too large');
+        }
+
+        // 100 basis points = 1 percent.
+        // Calculate using the server's product prices.
+        const discountPaisa = discountRateBps === undefined
+          ? toPaisa(discountAmount)
+          : Math.round(
+              subtotalPaisa * discountRateBps / 10000
+            );
+
+        if (
+          !Number.isSafeInteger(discountPaisa) ||
+          discountPaisa < 0 ||
+          discountPaisa > subtotalPaisa
+        ) {
+          throw new HttpError(
+            400,
+            'Discount cannot exceed the sale subtotal'
+          );
+        }
+
+        const totalPaisa = subtotalPaisa - discountPaisa;
+
+        // Prevent confirmation using a stale client-side price.
+        if (
+          expectedTotal !== undefined &&
+          toPaisa(expectedTotal) !== totalPaisa
+        ) {
+          throw new HttpError(
+            409,
+            'Sale total has changed. Please review current product prices.'
+          );
+        }
+
+        // A positive sale must record how the money was received.
+        if (totalPaisa > 0 && !paymentMethod) {
+          throw new HttpError(
+            400,
+            'Select a payment method'
+          );
+        }
 
         const sale = await tx.sale.create({
           data: {
             shopId,
             userId,
             clientRequestId,
-            customer: customer || null,
+            customer: customerName,
+            customerId: customerId || null,
+            discountAmount: discountPaisa / 100,
+            discountRateBps: discountRateBps ?? null,
+            paymentMethod: totalPaisa > 0
+              ? paymentMethod
+              : null,
             totalAmount: totalPaisa / 100,
           },
         });
@@ -149,7 +259,7 @@ async function create(req, res, next) {
     if (err.code === 'P2002') {
       const existing = await findByRequestId(shopId, clientRequestId).catch(() => null);
       if (existing) {
-        return res.status(200).json({ sale: toSaleDto(existing), duplicate: true });
+        return respondDuplicate(req, res, existing);
       }
     }
     next(err);

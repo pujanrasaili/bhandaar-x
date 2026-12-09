@@ -10,6 +10,7 @@ import 'products_screen.dart';
 import 'sales_screen.dart';
 import 'sell_screen.dart';
 import 'suppliers_screen.dart';
+import 'customers_screen.dart';
 
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.isAdmin});
@@ -32,11 +33,14 @@ class _HomeShellState extends State<HomeShell> {
 
   late final List<_TabItem> _tabs = [
     if (widget.isAdmin)
-      const _TabItem(
+      _TabItem(
         'Home',
         Icons.dashboard_outlined,
         Icons.dashboard,
-        DashboardScreen(),
+        DashboardScreen(
+          onGoodsIn: () => _selectTab('Suppliers'),
+          onGoodsOut: () => _selectTab('Sell'),
+        ),
       ),
     const _TabItem(
       'Sell',
@@ -64,6 +68,14 @@ class _HomeShellState extends State<HomeShell> {
         SuppliersScreen(),
       ),
   ];
+
+  void _selectTab(String label) {
+    final index = _tabs.indexWhere((tab) => tab.label == label);
+
+    if (index >= 0) {
+      setState(() => _index = index);
+    }
+  }
 
   Future<void> _logout() async {
     await AuthService().logout();
@@ -139,6 +151,17 @@ class _HomeShellState extends State<HomeShell> {
                     Navigator.pop(context);
                   },
                 ),
+              ListTile(
+                leading: const Icon(Icons.people_outline),
+                title: const Text('Customers'),
+                onTap: () {
+                  Navigator.pop(context);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CustomersScreen()),
+                  );
+                },
+              ),
               const Divider(),
               if (widget.isAdmin)
                 ListTile(

@@ -1,4 +1,4 @@
-﻿// Proves one shop cannot read or change another shop's data.
+// Proves one shop cannot read or change another shop's data.
 // Needs the API running and demo data in shop A: npm run fresh, then node scripts/isolation-test.js
 const bcrypt = require('bcryptjs');
 const prisma = require('../src/config/db');
@@ -68,7 +68,7 @@ async function main() {
       "Shop B cannot sell shop A's product",
       400,
       (await call('POST', '/sales', B, {
-        clientRequestId: `iso-sale-${stamp}`,
+        paymentMethod: "CASH", clientRequestId: `iso-sale-${stamp}`,
         items: [{ productId: productA.id, quantity: 1 }],
       })).status
     );
