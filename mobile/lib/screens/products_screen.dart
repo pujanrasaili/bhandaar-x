@@ -97,6 +97,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       ),
       floatingActionButton: Session.isAdmin
           ? FloatingActionButton.extended(
+              heroTag: null,
               onPressed: () => _openForm(),
               icon: const Icon(Icons.add),
               label: const Text('Add product'),
