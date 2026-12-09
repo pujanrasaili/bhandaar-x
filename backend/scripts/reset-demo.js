@@ -1,4 +1,4 @@
-﻿// Wipes the demo shop's products, sales, purchases, suppliers and extra users, so
+// Wipes the demo shop's products, sales, purchases, suppliers and extra users, so
 // every evaluation session starts from the same clean state.
 // Usage: node scripts/reset-demo.js --yes
 const prisma = require('../src/config/db');
@@ -25,8 +25,9 @@ async function main() {
     ['sales', prisma.sale.deleteMany({ where })],
     ['purchases', prisma.purchase.deleteMany({ where })],
     ['supplier payments', prisma.supplierPayment.deleteMany({ where })],
-    ['suppliers', prisma.supplier.deleteMany({ where })],
     ['products', prisma.product.deleteMany({ where })],
+    ['suppliers', prisma.supplier.deleteMany({ where })],
+    ['customers', prisma.customer.deleteMany({ where })],
     ['extra users', prisma.user.deleteMany({ where: { ...where, username: { notIn: KEEP_USERS } } })],
   ];
 
