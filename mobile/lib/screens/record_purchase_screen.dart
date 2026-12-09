@@ -10,6 +10,7 @@ import '../services/purchase_service.dart';
 import '../utils/format.dart';
 import '../widgets/error_banner.dart';
 import 'product_picker_screen.dart';
+import 'product_form_screen.dart';
 
 /// One product line in the purchase, with its own text fields
 class _PurchaseLine {
@@ -46,6 +47,8 @@ String? _validateCost(String? v) {
   return null;
 }
 
+enum _PaymentStatus { unpaid, partial, full }
+
 class RecordPurchaseScreen extends StatefulWidget {
   const RecordPurchaseScreen({super.key, required this.supplier});
   final Supplier supplier;
@@ -61,13 +64,31 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
   final _paid = TextEditingController(text: '0');
   final List<_PurchaseLine> _lines = [];
 
+  _PaymentStatus _paymentStatus = _PaymentStatus.unpaid;
+  String? _paymentMethod;
+
   bool _saving = false;
   String? _error;
   String? _requestId;
   String? _lastSignature;
 
   int get _totalPaisa => _lines.fold(0, (sum, l) => sum + l.linePaisa);
-  int get _paidPaisa => parsePaisa(_paid.text) ?? 0;
+  int get _paidPaisa => switch (_paymentStatus) {
+    _PaymentStatus.unpaid => 0,
+    _PaymentStatus.partial => parsePaisa(_paid.text) ?? 0,
+    _PaymentStatus.full => _totalPaisa,
+  };
+
+  void _changePaymentStatus(_PaymentStatus status) {
+    setState(() {
+      _paymentStatus = status;
+      _error = null;
+
+      if (status == _PaymentStatus.unpaid) {
+        _paymentMethod = null;
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -93,6 +114,31 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
     setState(() => _lines.add(_PurchaseLine(product)));
   }
 
+  Future<void> _addNewProduct() async {
+    FocusScope.of(context).unfocus();
+
+    final product = await Navigator.push<Product>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            ProductFormScreen(purchaseSupplierId: widget.supplier.id),
+      ),
+    );
+
+    if (product == null || !mounted) return;
+
+    setState(() {
+      _lines.add(_PurchaseLine(product));
+      _error = null;
+    });
+
+    DataSignals.notifyProductsChanged();
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${product.name} added to this purchase')),
+    );
+  }
+
   void _removeLine(int index) {
     final line = _lines.removeAt(index);
     setState(() {});
@@ -101,12 +147,28 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
   }
 
   Future<void> _submit() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
     if (_lines.isEmpty) {
       setState(() => _error = 'Add at least one product.');
       return;
     }
     if (!_formKey.currentState!.validate()) return;
+
+    if (_totalPaisa <= 0 || _totalPaisa > 9999999999) {
+      setState(() => _error = 'Invalid purchase total.');
+      return;
+    }
+
+    if (_paidPaisa < 0 || _paidPaisa > _totalPaisa) {
+      setState(() => _error = 'Invalid payment amount.');
+      return;
+    }
+
+    if (_paidPaisa > 0 && _paymentMethod == null) {
+      setState(() => _error = 'Select a payment method.');
+      return;
+    }
 
     final lines = [
       for (final l in _lines)
@@ -121,6 +183,7 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
     // its request id (never recorded twice); any change gets a fresh id.
     final signature =
         '${widget.supplier.id}|$_paidPaisa|'
+        '${_paidPaisa > 0 ? _paymentMethod : ""}|'
         '${lines.map((l) => '${l.productId}:${l.quantity}:${l.unitCostPaisa}').join(',')}';
     if (signature != _lastSignature) {
       _requestId = _uuid.v4();
@@ -137,6 +200,7 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
         requestId: _requestId!,
         lines: lines,
         paidPaisa: _paidPaisa,
+        paymentMethod: _paidPaisa > 0 ? _paymentMethod : null,
       );
       DataSignals.notifyProductsChanged(); // stock and cost prices changed
       if (!mounted) return;
@@ -277,7 +341,13 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
                 OutlinedButton.icon(
                   onPressed: _saving ? null : _addProduct,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add product'),
+                  label: const Text('Select existing product'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _saving ? null : _addNewProduct,
+                  icon: const Icon(Icons.add_box_outlined),
+                  label: const Text('Create new product'),
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -295,28 +365,93 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
-                  controller: _paid,
-                  enabled: !_saving,
-                  autovalidateMode: AutovalidateMode.onUserInteraction,
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                Text('Payment status', style: text.titleMedium),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final status in _PaymentStatus.values)
+                      ChoiceChip(
+                        label: Text(switch (status) {
+                          _PaymentStatus.full => 'Fully paid',
+                          _PaymentStatus.partial => 'Partially paid',
+                          _PaymentStatus.unpaid => 'Unpaid / Credit',
+                        }),
+                        selected: _paymentStatus == status,
+                        onSelected: _saving
+                            ? null
+                            : (_) => _changePaymentStatus(status),
+                      ),
                   ],
-                  decoration: const InputDecoration(
-                    labelText: 'Paid now (Rs.)',
-                    helperText: 'Leave 0 if you are buying on credit',
-                  ),
-                  validator: (v) {
-                    final paisa = parsePaisa(v ?? '');
-                    if (paisa == null) return 'Enter 0 or an amount';
-                    if (paisa > _totalPaisa) return 'More than the total';
-                    return null;
-                  },
-                  onChanged: (_) => setState(() {}),
                 ),
+                const SizedBox(height: 16),
+                if (_paymentStatus == _PaymentStatus.partial)
+                  TextFormField(
+                    controller: _paid,
+                    enabled: !_saving,
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    inputFormatters: [
+                      FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                    ],
+                    decoration: const InputDecoration(
+                      labelText: 'Paid now (Rs.)',
+                      helperText: 'Enter the amount paid today',
+                    ),
+                    validator: (value) {
+                      final amount = parsePaisa(value ?? '');
+
+                      if (amount == null || amount <= 0) {
+                        return 'Enter an amount above zero';
+                      }
+
+                      if (amount >= _totalPaisa) {
+                        return 'Must be less than the total';
+                      }
+
+                      return null;
+                    },
+                    onChanged: (_) => setState(() {}),
+                  )
+                else
+                  Text(
+                    'Paid now: ${formatRs(_paidPaisa / 100)}',
+                    style: text.titleMedium,
+                  ),
+                if (_paidPaisa > 0) ...[
+                  const SizedBox(height: 20),
+                  Text('Payment method', style: text.titleMedium),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final method in paymentMethods.entries)
+                        ChoiceChip(
+                          label: Text(method.value),
+                          selected: _paymentMethod == method.key,
+                          onSelected: _saving
+                              ? null
+                              : (_) {
+                                  setState(() {
+                                    _paymentMethod = method.key;
+                                    _error = null;
+                                  });
+                                },
+                        ),
+                    ],
+                  ),
+                  if (_paymentMethod == null)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 8),
+                      child: Text('Select how the supplier was paid.'),
+                    ),
+                ],
+                const SizedBox(height: 16),
+                const Divider(),
                 const SizedBox(height: 8),
                 Text(
                   'Still due to supplier: ${formatRs(duePaisa / 100)}',
@@ -330,7 +465,12 @@ class _RecordPurchaseScreenState extends State<RecordPurchaseScreen> {
                 ),
                 const SizedBox(height: 16),
                 ElevatedButton(
-                  onPressed: _saving ? null : _submit,
+                  onPressed:
+                      _saving ||
+                          _lines.isEmpty ||
+                          (_paidPaisa > 0 && _paymentMethod == null)
+                      ? null
+                      : _submit,
                   child: _saving
                       ? const SizedBox(
                           height: 22,

@@ -1,4 +1,4 @@
-﻿import 'api_client.dart';
+import 'api_client.dart';
 
 class PurchaseLineInput {
   const PurchaseLineInput({
@@ -12,7 +12,11 @@ class PurchaseLineInput {
 }
 
 class PurchaseResult {
-  const PurchaseResult({required this.total, required this.due, required this.duplicate});
+  const PurchaseResult({
+    required this.total,
+    required this.due,
+    required this.duplicate,
+  });
   final double total;
   final double due;
   final bool duplicate; // true if the server had already recorded this purchase
@@ -26,14 +30,21 @@ class PurchaseService {
     required String requestId,
     required List<PurchaseLineInput> lines,
     required int paidPaisa,
+    String? paymentMethod,
   }) async {
     final res = await _api.post('/purchases', {
       'clientRequestId': requestId,
       'supplierId': supplierId,
       if (paidPaisa > 0) 'paidAmount': paidPaisa / 100,
+      if (paidPaisa > 0 && paymentMethod != null)
+        'paymentMethod': paymentMethod,
       'items': [
         for (final l in lines)
-          {'productId': l.productId, 'quantity': l.quantity, 'unitCost': l.unitCostPaisa / 100},
+          {
+            'productId': l.productId,
+            'quantity': l.quantity,
+            'unitCost': l.unitCostPaisa / 100,
+          },
       ],
     }) as Map<String, dynamic>;
 

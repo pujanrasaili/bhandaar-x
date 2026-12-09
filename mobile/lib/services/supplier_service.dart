@@ -1,4 +1,4 @@
-﻿import '../models/supplier.dart';
+import '../models/supplier.dart';
 import 'api_client.dart';
 
 class SupplierService {
@@ -25,17 +25,31 @@ class SupplierService {
     );
   }
 
-  Future<void> create({required String name, String? phone, String? address}) =>
-      _api.post('/suppliers', _body(name, phone, address));
+  Future<Supplier> create({
+    required String name,
+    String? phone,
+    String? address,
+  }) async {
+    final response = await _api.post(
+      '/suppliers',
+      _body(name, phone, address),
+    ) as Map<String, dynamic>;
 
-  Future<void> update(String id, {required String name, String? phone, String? address}) =>
-      _api.patch('/suppliers/$id', _body(name, phone, address));
+    return Supplier.fromJson(response['supplier'] as Map<String, dynamic>);
+  }
+
+  Future<void> update(
+    String id, {
+    required String name,
+    String? phone,
+    String? address,
+  }) => _api.patch('/suppliers/$id', _body(name, phone, address));
 
   Map<String, dynamic> _body(String name, String? phone, String? address) => {
-        'name': name.trim(),
-        'phone': (phone ?? '').trim(),
-        'address': (address ?? '').trim(),
-      };
+    'name': name.trim(),
+    'phone': (phone ?? '').trim(),
+    'address': (address ?? '').trim(),
+  };
 
   /// Returns true when the server had already recorded this exact payment.
   Future<bool> pay({

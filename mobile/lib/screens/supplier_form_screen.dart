@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 import '../models/supplier.dart';
 import '../services/api_exception.dart';
@@ -6,7 +6,13 @@ import '../services/supplier_service.dart';
 import '../widgets/error_banner.dart';
 
 class SupplierFormScreen extends StatefulWidget {
-  const SupplierFormScreen({super.key, this.supplier});
+  const SupplierFormScreen({
+    super.key,
+    this.supplier,
+    this.returnSupplier = false,
+  });
+
+  final bool returnSupplier;
   final Supplier? supplier;
 
   @override
@@ -19,7 +25,9 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
 
   late final _name = TextEditingController(text: widget.supplier?.name ?? '');
   late final _phone = TextEditingController(text: widget.supplier?.phone ?? '');
-  late final _address = TextEditingController(text: widget.supplier?.address ?? '');
+  late final _address = TextEditingController(
+    text: widget.supplier?.address ?? '',
+  );
 
   bool _saving = false;
   String? _error;
@@ -35,6 +43,7 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
 
@@ -44,6 +53,8 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
     });
 
     try {
+      Supplier? created;
+
       if (_isEdit) {
         await _service.update(
           widget.supplier!.id,
@@ -52,14 +63,18 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
           address: _address.text,
         );
       } else {
-        await _service.create(
+        created = await _service.create(
           name: _name.text,
           phone: _phone.text,
           address: _address.text,
         );
       }
       if (!mounted) return;
-      Navigator.pop(context, true);
+      if (widget.returnSupplier && !_isEdit) {
+        Navigator.pop(context, created);
+      } else {
+        Navigator.pop(context, true);
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -79,7 +94,10 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
           child: ListView(
             padding: const EdgeInsets.all(16),
             children: [
-              if (_error != null) ...[ErrorBanner(message: _error!), const SizedBox(height: 16)],
+              if (_error != null) ...[
+                ErrorBanner(message: _error!),
+                const SizedBox(height: 16),
+              ],
               TextFormField(
                 controller: _name,
                 enabled: !_saving,
@@ -97,16 +115,24 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                 controller: _phone,
                 enabled: !_saving,
                 keyboardType: TextInputType.phone,
-                decoration: const InputDecoration(labelText: 'Phone number (optional)'),
-                validator: (v) => (v ?? '').trim().length > 20 ? 'Phone number is too long' : null,
+                decoration: const InputDecoration(
+                  labelText: 'Phone number (optional)',
+                ),
+                validator: (v) => (v ?? '').trim().length > 20
+                    ? 'Phone number is too long'
+                    : null,
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _address,
                 enabled: !_saving,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(labelText: 'Address (optional)'),
-                validator: (v) => (v ?? '').trim().length > 200 ? 'Address is too long' : null,
+                decoration: const InputDecoration(
+                  labelText: 'Address (optional)',
+                ),
+                validator: (v) => (v ?? '').trim().length > 200
+                    ? 'Address is too long'
+                    : null,
               ),
               const SizedBox(height: 24),
               ElevatedButton(
@@ -115,7 +141,10 @@ class _SupplierFormScreenState extends State<SupplierFormScreen> {
                     ? const SizedBox(
                         height: 22,
                         width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.5,
+                          color: Colors.white,
+                        ),
                       )
                     : Text(_isEdit ? 'Save changes' : 'Add supplier'),
               ),

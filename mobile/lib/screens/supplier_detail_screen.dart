@@ -211,8 +211,15 @@ class _LedgerTile extends StatelessWidget {
       final duePaisa =
           (e.amount * 100).round() - ((e.paidNow ?? 0) * 100).round();
       title = 'Purchase ${formatRs(e.amount)}';
+      final paid = e.paidNow ?? 0;
+
+      final method = paid > 0
+          ? paymentMethods[e.method] ?? e.method ?? 'Unspecified'
+          : 'Unpaid';
+
       details =
-          'Paid now ${formatRs(e.paidNow ?? 0)} · Due ${formatRs(duePaisa / 100)}';
+          'Paid now ${formatRs(paid)} · $method\n'
+          'Due at purchase: ${formatRs(duePaisa / 100)}';
     } else {
       title = 'Payment ${formatRs(e.amount)}';
       final method = paymentMethods[e.method] ?? e.method ?? '';
