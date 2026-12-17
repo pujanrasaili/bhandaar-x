@@ -85,3 +85,9 @@ node docs/evaluation/analyze.js       # usability results
 ### Additional Verification & Demo Scripts
 - `npm run demo-ready` — Resets demo data and seeds 12 sample sales across the last 6 days for the dashboard trend chart.
 - `npm run isolation` — Runs 9 automated cross-tenant isolation checks verifying one shop cannot read or modify another shop's data.
+
+## License
+
+BhandaarX is licensed under the [MIT License](LICENSE).
+
+Copyright (c) 2026 Pujan Rasaili and Nimesh Karki.
