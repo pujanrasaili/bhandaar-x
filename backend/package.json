@@ -4,7 +4,7 @@
     "description": "Server-side API, business logic, and database configuration for BhandaarX.",
     "main": "src/server.js",
     "scripts": {
-        "dev": "nodemon src/server.js",
+        "dev": "node --watch src/server.js",
         "start": "node src/server.js",
         "demo": "node scripts/seed-demo.js",
         "smoke": "node scripts/smoke-test.js",
@@ -31,9 +31,6 @@
         "morgan": "^1.12.1",
         "prisma": "^6.19.3",
         "zod": "^4.6.7"
-    },
-    "devDependencies": {
-        "nodemon": "^3.1.14"
     },
     "prisma": {
         "seed": "node prisma/seed.js"
