@@ -1,7 +1,10 @@
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 
-const { nodeEnv } = require('../config/env');
+const {
+  nodeEnv,
+  allowPublicRegistration,
+} = require('../config/env');
 const validate = require('../middleware/validate');
 
 const {
@@ -67,10 +70,18 @@ router.post(
 router.post(
   '/register-shop',
   registrationLimiter,
+  (req, res, next) => {
+    if (!allowPublicRegistration) {
+      return res.status(403).json({
+        error: 'Business registration is currently closed.',
+      });
+    }
+
+    next();
+  },
   validate(registerShopSchema),
   registerShop
 );
-
 // Authenticated routes.
 router.get('/me', authenticate, me);
 

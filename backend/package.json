@@ -14,7 +14,8 @@
         "demo-history": "node scripts/seed-history.js",
         "isolation": "node scripts/isolation-test.js",
         "demo-ready": "npm run fresh && npm run demo-history",
-        "test:seed": "node --test test/seed-guard.test.js"
+        "test:seed": "node --test test/seed-guard.test.js",
+        "test:registration": "node --test test/registration-controls.test.js"
     },
     "keywords": [],
     "author": "",
