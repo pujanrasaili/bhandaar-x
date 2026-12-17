@@ -39,7 +39,7 @@ function uploadSignature(req, res, next) {
     const timestamp = Math.round(Date.now() / 1000);
     const folder = `bhandaarx/${req.user.shopId}`;
     const toSign = `folder=${folder}&timestamp=${timestamp}${apiSecret}`;
-    const signature = crypto.createHash('sha1').update(toSign).digest('hex');
+    const signature = crypto.createHash('sha256').update(toSign).digest('hex');
 
     res.status(200).json({ cloudName, apiKey, timestamp, folder, signature });
   } catch (err) {
