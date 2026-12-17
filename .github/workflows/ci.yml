@@ -72,6 +72,9 @@ jobs:
       - name: Run seed credential security tests
         run: npm run test:seed
 
+      - name: Run registration control tests
+        run: npm run test:registration
+
       - name: Audit dependencies
         run: npm audit --audit-level=high
 
