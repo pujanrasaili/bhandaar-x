@@ -1,5 +1,4 @@
-﻿
-name: CI
+﻿name: CI
 
 on:
   pull_request:
@@ -12,20 +11,133 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: ci_runner
+          POSTGRES_PASSWORD: ci_local_only_password
+          POSTGRES_DB: bhandaarx_ci
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U ci_runner -d bhandaarx_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://ci_runner:ci_local_only_password@127.0.0.1:55432/bhandaarx_ci?schema=public
+      NODE_ENV: development
+      PORT: 5099
+      API_URL: http://127.0.0.1:5099/api
+
     defaults:
       run:
         working-directory: backend
+
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      - run: npm ci
-      - run: npx prisma generate
+
+      - name: Generate temporary test credentials
+        shell: bash
+        run: |
+          jwt_secret=$(openssl rand -hex 32)
+          admin_password=$(openssl rand -hex 16)
+          staff_password=$(openssl rand -hex 16)
+
+          echo "::add-mask::$jwt_secret"
+          echo "::add-mask::$admin_password"
+          echo "::add-mask::$staff_password"
+
+          {
+            echo "JWT_SECRET=$jwt_secret"
+            echo "SEED_ADMIN_PASSWORD=$admin_password"
+            echo "SEED_STAFF_PASSWORD=$staff_password"
+            echo "ADMIN_PASSWORD=$admin_password"
+            echo "STAFF_PASSWORD=$staff_password"
+          } >> "$GITHUB_ENV"
+
+      - name: Install backend dependencies
+        run: npm ci
+
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+
+      - name: Validate Prisma schema
+        run: npx --no-install prisma validate
+
+      - name: Generate Prisma client
+        run: npx --no-install prisma generate
+
       - name: Syntax check every source file
         run: find src prisma scripts -name "*.js" -print0 | xargs -0 -n1 node --check
+
+      - name: Apply database migrations
+        run: npx --no-install prisma migrate deploy
+
+      - name: Seed test users
+        run: npx --no-install prisma db seed
+
+      - name: Seed sample products and suppliers
+        run: npm run demo
+
+      - name: Run backend integration and isolation tests
+        shell: bash
+        run: |
+          node src/server.js > /tmp/bhandaarx-api.log 2>&1 &
+          api_pid=$!
+
+          cleanup() {
+            kill "$api_pid" 2>/dev/null || true
+            wait "$api_pid" 2>/dev/null || true
+          }
+
+          trap cleanup EXIT
+
+          ready=false
+
+          for attempt in {1..40}; do
+            if ! kill -0 "$api_pid" 2>/dev/null; then
+              break
+            fi
+
+            status=$(curl --silent --max-time 2 \
+              --output /dev/null --write-out "%{http_code}" \
+              "$API_URL/products" || true)
+
+            if [ "$status" = "401" ]; then
+              ready=true
+              break
+            fi
+
+            sleep 2
+          done
+
+          if [ "$ready" != "true" ]; then
+            echo "Backend failed to become ready."
+            cat /tmp/bhandaarx-api.log
+            exit 1
+          fi
+
+          smoke_status=0
+          isolation_status=0
+
+          npm run smoke || smoke_status=$?
+          npm run isolation || isolation_status=$?
+
+          if [ "$smoke_status" -ne 0 ] || [ "$isolation_status" -ne 0 ]; then
+            echo "Backend integration checks failed."
+            exit 1
+          fi
 
   mobile:
     runs-on: ubuntu-latest
