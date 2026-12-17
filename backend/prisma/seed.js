@@ -4,6 +4,39 @@ const bcrypt = require('bcryptjs');
 const prisma = new PrismaClient();
 
 async function main() {
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  const staffPassword = process.env.SEED_STAFF_PASSWORD;
+
+  // Validate production credentials before any database writes.
+  if (process.env.NODE_ENV === 'production') {
+    const passwords = [adminPassword, staffPassword];
+
+    if (
+      passwords.some(
+        (password) =>
+          !password ||
+          !password.trim() ||
+          password.length < 16 ||
+          Buffer.byteLength(password, 'utf8') > 72
+      ) ||
+      adminPassword === staffPassword
+    ) {
+      throw new Error(
+        'Production seeding requires distinct passwords of at least 16 characters and at most 72 UTF-8 bytes.'
+      );
+    }
+  }
+
+  const adminHash = await bcrypt.hash(
+    adminPassword || 'admin123',
+    10
+  );
+
+  const staffHash = await bcrypt.hash(
+    staffPassword || 'staff123',
+    10
+  );
+
   const shop = await prisma.shop.upsert({
     where: { id: 'default-shop-001' },
     update: {},
@@ -14,11 +47,6 @@ async function main() {
       phone: '9800000000',
     },
   });
-  if (process.env.NODE_ENV === 'production' && !(process.env.SEED_ADMIN_PASSWORD && process.env.SEED_STAFF_PASSWORD)) {
-    throw new Error('Set SEED_ADMIN_PASSWORD and SEED_STAFF_PASSWORD before seeding in production');
-  }
-  const adminHash = await bcrypt.hash(process.env.SEED_ADMIN_PASSWORD || 'admin123', 10);
-  const staffHash = await bcrypt.hash(process.env.SEED_STAFF_PASSWORD || 'staff123', 10);
 
   await prisma.user.upsert({
     where: { username: 'admin' },
@@ -44,13 +72,14 @@ async function main() {
     },
   });
 
-  console.log('Seed completed: users "admin" (admin123) and "staff" (staff123)');
+  console.log(
+    'Demo seed completed. Existing accounts were not modified.'
+  );
 }
 
 main()
   .catch((e) => {
     console.error(e);
-    process.exit(1);
+    process.exitCode = 1;
   })
   .finally(() => prisma.$disconnect());
-

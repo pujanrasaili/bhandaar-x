@@ -13,7 +13,8 @@
         "postinstall": "prisma generate",
         "demo-history": "node scripts/seed-history.js",
         "isolation": "node scripts/isolation-test.js",
-        "demo-ready": "npm run fresh && npm run demo-history"
+        "demo-ready": "npm run fresh && npm run demo-history",
+        "test:seed": "node --test test/seed-guard.test.js"
     },
     "keywords": [],
     "author": "",
