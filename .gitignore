@@ -163,3 +163,10 @@ vite.config.ts.timestamp-*
 mobile/android/build/
 
 .idea/
+
+# Android signing credentials
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
