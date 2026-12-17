@@ -1,3 +1,4 @@
+import java.io.File
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -29,11 +30,20 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("release") {
+            storeFile = System.getenv("BHANDAARX_KEYSTORE_PATH")
+                ?.let { file(it) }
+            storePassword = System.getenv("BHANDAARX_KEYSTORE_PASSWORD")
+            keyAlias = "bhandaarx-release"
+            keyPassword = System.getenv("BHANDAARX_KEYSTORE_PASSWORD")
+            storeType = "PKCS12"
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 }
@@ -46,4 +56,22 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+val verifyReleaseSigningCredentials = tasks.register("verifyReleaseSigningCredentials") {
+    doLast {
+        val path = System.getenv("BHANDAARX_KEYSTORE_PATH")
+
+        check(!path.isNullOrBlank() && File(path).isFile) {
+            "A valid BhandaarX release keystore is required."
+        }
+
+        check(!System.getenv("BHANDAARX_KEYSTORE_PASSWORD").isNullOrEmpty()) {
+            "The BhandaarX release signing password is required."
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyReleaseSigningCredentials)
 }
