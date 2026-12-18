@@ -7,6 +7,7 @@ import '../services/api_exception.dart';
 import '../services/product_service.dart';
 import '../utils/format.dart';
 import '../widgets/message_view.dart';
+import '../widgets/product_thumbnail.dart';
 
 /// Lets the user choose one product. Returns it with Navigator.pop.
 class ProductPickerScreen extends StatefulWidget {
@@ -124,9 +125,7 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
             ),
           ),
           child: ListTile(
-            leading: const CircleAvatar(
-              child: Icon(Icons.inventory_2_outlined),
-            ),
+            leading: ProductThumbnail(imageUrl: p.imageUrl),
             trailing: const Icon(Icons.chevron_right),
             title: Text(
               p.name,
