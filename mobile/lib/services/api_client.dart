@@ -15,7 +15,7 @@ class ApiClient {
   static final ApiClient instance = ApiClient._();
 
   static const _storage = FlutterSecureStorage();
-  static const _tokenKey = 'auth_token';
+  static String get _tokenKey => 'auth_token_v2:${ApiConfig.baseUrl}';
 
   /// Set once in main.dart. Called when the server answers 401.
   void Function()? onUnauthorized;
@@ -66,7 +66,7 @@ class ApiClient {
         'PATCH' => http.patch(uri, headers: headers, body: encoded),
         'DELETE' => http.delete(uri, headers: headers),
         _ => throw ArgumentError('Unsupported method $method'),
-      }.timeout(const Duration(seconds: 15));
+      }.timeout(const Duration(seconds: 90));
 
       if (response.statusCode == 204) return null;
       final decoded = response.body.isEmpty ? null : jsonDecode(response.body);
