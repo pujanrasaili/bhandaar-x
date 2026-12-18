@@ -44,7 +44,7 @@ finally {
 }
 
 try {
-    flutter build apk --release --dart-define=API_BASE_URL=http://127.0.0.1:5099/api
+    flutter build apk --release --dart-define=SHOW_PUBLIC_REGISTRATION=false
 
     if ($LASTEXITCODE -ne 0) {
         throw "Release APK build failed."
@@ -58,7 +58,7 @@ finally {
 
 APK output: `mobile/build/app/outputs/flutter-apk/app-release.apk`
 
-The example API address is for internal testing through ADB reverse port forwarding.
+Cloud beta release builds automatically connect to https://bhandaarx-api.onrender.com/api. Custom server addresses and local HTTP connections are restricted to debug builds. Public registration is disabled by default in release builds.
 
 ## Signature verification
 
@@ -84,6 +84,6 @@ Confirm that verification succeeds and the SHA-256 certificate fingerprint match
 
 ## Distribution limitations
 
-Local HTTP builds are for internal testing only. Public distribution requires HTTPS backend deployment, production network configuration and further release validation.
+Local HTTP connections are supported in debug builds only. Cloud beta distribution requires successful APK signature verification, physical device testing and backend functionality validation. Public distribution requires HTTPS backend deployment, production network configuration and further release validation.
 
 Preserve the dedicated signing key for future directly distributed APK updates.

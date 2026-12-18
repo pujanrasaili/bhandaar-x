@@ -35,6 +35,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _editServer() async {
+    if (!ApiConfig.canChangeServer || _isLoading) return;
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => const _ServerDialog(),
@@ -47,6 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
+    if (_isLoading) return;
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return; // shows inline errors
 
@@ -88,7 +90,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   BrandHero(
                     title: 'BhandaarX',
                     subtitle: 'Sign in to manage your shop. Your stock, sales and business contacts in one workspace.',
-                    onLongPress: _editServer,
+                    onLongPress: ApiConfig.canChangeServer && !_isLoading
+                        ? _editServer
+                        : null,
                   ),
                   const SizedBox(height: 24),
                   Text(
@@ -155,22 +159,27 @@ class _LoginScreenState extends State<LoginScreen> {
                         : const Text('Sign in'),
                   ),
 
-                  const SizedBox(height: 24),
-                  const Text('New to BhandaarX?', textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const RegisterShopScreen(),
-                              ),
-                            );
-                          },
-                    child: const Text('Register Your Business'),
-                  ),
+                  if (ApiConfig.showPublicRegistration) ...[
+                    const SizedBox(height: 24),
+                    const Text(
+                      'New to BhandaarX?',
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton(
+                      onPressed: _isLoading
+                          ? null
+                          : () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const RegisterShopScreen(),
+                                ),
+                              );
+                            },
+                      child: const Text('Register Your Business'),
+                    ),
+                  ],
                 ],
               ),
             ),
